@@ -1,0 +1,206 @@
+{
+  "observations": [
+    {
+      "key": "2025-04",
+      "p1": 162525310,
+      "p2": 61431115,
+      "p3": 254492107,
+      "passenger": 349613367,
+      "trips": 776058,
+      "zev": 478448531
+    },
+    {
+      "key": "2025-05",
+      "p1": 163951628,
+      "p2": 72784872,
+      "p3": 296876062,
+      "passenger": 407677283,
+      "trips": 875592,
+      "zev": 533612561
+    },
+    {
+      "key": "2025-06",
+      "p1": 100230579,
+      "p2": 54218005,
+      "p3": 202264587,
+      "passenger": 274499970,
+      "trips": 583262,
+      "zev": 356713171
+    },
+    {
+      "key": "2025-07",
+      "p1": 140192661,
+      "p2": 73727932,
+      "p3": 273630411,
+      "passenger": 374557014,
+      "trips": 778812,
+      "zev": 487551004
+    },
+    {
+      "key": "2025-08",
+      "p1": 153088764,
+      "p2": 87247566,
+      "p3": 316849950,
+      "passenger": 435313183,
+      "trips": 880643,
+      "zev": 557186280
+    },
+    {
+      "key": "2025-09",
+      "p1": 195956556,
+      "p2": 94814730,
+      "p3": 366023769,
+      "passenger": 475477357,
+      "trips": 1016546,
+      "zev": 656795054
+    },
+    {
+      "key": "2025-10",
+      "p1": 238423506,
+      "p2": 108388713,
+      "p3": 443389710,
+      "passenger": 562631638,
+      "trips": 1217872,
+      "zev": 790201929
+    },
+    {
+      "key": "2025-11",
+      "p1": 263299033,
+      "p2": 108159985,
+      "p3": 469951180,
+      "passenger": 587470860,
+      "trips": 1273473,
+      "zev": 841410198
+    },
+    {
+      "key": "2025-12",
+      "p1": 261224517,
+      "p2": 104459813,
+      "p3": 476328355,
+      "passenger": 584170652,
+      "trips": 1257187,
+      "zev": 842012685
+    },
+    {
+      "key": "2026-01",
+      "p1": 289367694,
+      "p2": 119429695,
+      "p3": 500476546,
+      "passenger": 608717923,
+      "trips": 1322645,
+      "zev": 909273936
+    },
+    {
+      "key": "2026-02",
+      "p1": 227067548,
+      "p2": 121806970,
+      "p3": 470297445,
+      "passenger": 573285716,
+      "trips": 1220222,
+      "zev": 819171964
+    },
+    {
+      "key": "2026-03",
+      "p1": 243446545,
+      "p2": 135323874,
+      "p3": 531740410,
+      "passenger": 647971428,
+      "trips": 1363067,
+      "zev": 910510829
+    },
+    {
+      "key": "2026-04",
+      "p1": 245876738,
+      "p2": 137365665,
+      "p3": 558210110,
+      "passenger": 836702644,
+      "trips": 1416158,
+      "zev": 941452513
+    },
+    {
+      "key": "2026-05",
+      "p1": 254761738,
+      "p2": 140317293,
+      "p3": 575417797,
+      "passenger": 878078015,
+      "trips": 1454991,
+      "zev": 970496828
+    },
+    {
+      "key": "2026-06",
+      "p1": 238628692,
+      "p2": 139405852,
+      "p3": 524344585,
+      "passenger": 804445943,
+      "trips": 1348926,
+      "zev": 902379129
+    },
+    {
+      "key": "2026-07",
+      "p1": 283071577,
+      "p2": 146740604,
+      "p3": 518144290,
+      "passenger": 800242275,
+      "trips": 1267193,
+      "zev": 947956471
+    },
+    {
+      "key": "2026-08",
+      "p1": 362581807,
+      "p2": 156216642,
+      "p3": 551157373,
+      "passenger": 863148218,
+      "trips": 1287267,
+      "zev": 1069955822
+    },
+    {
+      "key": "2026-09",
+      "p1": 465698654,
+      "p2": 179864652,
+      "p3": 666642669,
+      "passenger": 1042232408,
+      "trips": 1528823,
+      "zev": 1312205975
+    }
+  ],
+  "parent_sha256": null,
+  "retrieved_utc": "2027-01-01",
+  "schema": 1,
+  "sources": [
+    {
+      "bytes": 113531,
+      "sha256": "2306cdfee74efae3c9b595fa48eccd254826da845793c48b142631a9c68aa910",
+      "url": "https://www.cpuc.ca.gov/regulatory-services/licensing/transportation-licensing-and-analysis-branch/autonomous-vehicle-programs/quarterly-reporting"
+    },
+    {
+      "bytes": 40139544,
+      "sha256": "ab826fd51b15b90f93964ec6250b6561c4a6282765a795944864ac11379d092f",
+      "url": "https://www.cpuc.ca.gov/-/media/cpuc-website/divisions/consumer-protection-and-enforcement-division/documents/tlab/av-programs/waymo-deployment-2025q2.zip"
+    },
+    {
+      "bytes": 39213011,
+      "sha256": "4faa59c1203a0fe132318a380612d63cfce62d996caaa84de3b15d95484b381b",
+      "url": "https://www.cpuc.ca.gov/-/media/cpuc-website/divisions/consumer-protection-and-enforcement-division/documents/tlab/av-programs/waymo-deployment-2025q3.zip"
+    },
+    {
+      "bytes": 52755884,
+      "sha256": "9266106d5aeac6a8be17719a8584afcacd326e792a8e2e17c500751058379ac5",
+      "url": "https://www.cpuc.ca.gov/-/media/cpuc-website/divisions/consumer-protection-and-enforcement-division/documents/tlab/av-programs/waymo-deployment-2025q4.zip"
+    },
+    {
+      "bytes": 58368576,
+      "sha256": "6ab31b7edb697bd715d955e72d7e8d5b1901d88416d72bf0bcba3ef12b78a267",
+      "url": "https://www.cpuc.ca.gov/-/media/cpuc-website/divisions/consumer-protection-and-enforcement-division/documents/tlab/av-programs/waymo-deployment-2026q1.zip"
+    },
+    {
+      "bytes": 64195863,
+      "sha256": "8897db0608f9a8ba051b841a6e29112ee042a75e0fcfa6e2f98aa420d89b89c8",
+      "url": "https://www.cpuc.ca.gov/-/media/cpuc-website/divisions/consumer-protection-and-enforcement-division/documents/tlab/av-programs/waymo-deployment-2026q2.zip"
+    },
+    {
+      "bytes": 19379528,
+      "sha256": "baf474a1f747d3d53b0afd2106dc504836e2e271ff84cd0c1febd0939abdd410",
+      "url": "https://www.cpuc.ca.gov/-/media/cpuc-website/divisions/consumer-protection-and-enforcement-division/documents/tlab/av-programs/waymo-deployment-2026q3.zip"
+    }
+  ]
+}
