@@ -39,7 +39,19 @@ For each month, I compared the frozen prior-quarter rate with a one-month lag us
 | First 12 months | 2.61% | 1.23% |
 | Final 3 months | 18.23% | 7.47% |
 
-The recommendation favors testing monthly updates only when that rule lowers error in both time blocks. This is a retrospective comparison with five quarter transitions. CPUC publishes quarterly, so a month-by-month policy would need timely local odometer data. Actual trips are known in this test. Real forecasts also have trip-count error. Service area, route mix and fleet size may change over time.
+## What if next month’s trip count is unknown?
+
+I projected trips as the previous month’s daily average times the days in the upcoming month. Both mileage rules receive this same trip estimate. All inputs precede the month being tested. The forecast assumes a local planner can access the prior month’s figures immediately. CPUC publishes quarterly.
+
+| Evaluation period | Prior quarter | Prior month |
+|---|---:|---:|
+| All 15 months | 11.77% | 8.55% |
+| First 12 months | 8.31% | 7.21% |
+| Final 3 months | 21.76% | 12.44% |
+
+The quarterly rule understated mileage in **13 of 15 months**. The monthly rule understated it in **11 of 15**, with a worst shortfall of **24.4%** of actual miles. The monthly rule left 10.40 million uncovered miles summed over short months. Extra capacity in other months cannot cover those shortfalls.
+
+The proposed test requires lower error in both time blocks under both trip assumptions and no increase in the number of underestimated months with projected trips. Five quarter transitions cannot identify the effects of service area, route mix or fleet size. Size any contingency with local data before acting.
 
 ## Local test before changing resources
 

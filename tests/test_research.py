@@ -78,3 +78,32 @@ class ResearchTests(unittest.TestCase):
     def test_wape_uses_absolute_errors_before_aggregating(self):
         errors = [{"actual":10, "plan":15}, {"actual":90,"plan":85}]
         self.assertEqual(study.wape(errors,"plan"),10)
+
+    def test_plans_never_consume_current_trip_volume(self):
+        rows = [row.copy() for row in archive.read_history()[-1]["rows"]]
+        before = study.backtest(rows)
+        rows[7]["trips"] *= 2
+        rows[7]["p2"] += 100000
+        after = study.backtest(rows)
+        for key in ("planned_trips","plan_quarter","plan_month_lag"):
+            self.assertEqual(before[4][key],after[4][key])
+        self.assertNotEqual(before[4]["quarter"],after[4]["quarter"])
+        self.assertNotEqual(before[5]["planned_trips"],after[5]["planned_trips"])
+
+    def test_forecast_month_length_and_nonoffsetting_shortfalls(self):
+        rows = [dict(key=f"2024-{m:02d}",trips=310,p1=300,p2=200,p3=1500,passenger=1800)
+                for m in (1,2,3,4)]
+        [april] = study.backtest(rows)
+        self.assertEqual(april["planned_trips"],300)
+        risk = study.shortages([dict(actual=10,plan=12),dict(actual=10,plan=8)],"plan")
+        self.assertEqual((risk["missing_miles"], risk["under_months"],risk["worst_pct"]), (2,1,20))
+
+    def test_rolling_assumptions_are_separate_from_realized_trips(self):
+        report = study.analyze(archive.read_history()[0]["rows"])
+        self.assertAlmostEqual(report["planned_wape"]["all"]["month_lag"],8.55408,places=4)
+        self.assertEqual(report["risk"]["month_lag"]["under_months"],11)
+        self.assertEqual(report["risk"]["quarter"]["under_months"],13)
+        # Score an archived Q2 boundary against Q3, preserving the actual time order.
+        rows = archive.read_history()[0]["rows"]
+        baseline = [dict(x,key=f"2025-0{j}") for j,x in enumerate(rows[:3],1)] + rows[:-3]
+        self.assertIn("2026 Q3",study.change(baseline,rows))

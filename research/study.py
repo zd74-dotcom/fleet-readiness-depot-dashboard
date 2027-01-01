@@ -44,7 +44,11 @@ def backtest(rows):
         start = j - j % 3
         last_quarter = aggregate(rows[start - 3:start])
         last_month = aggregate([rows[j - 1]])
+        predicted_trips = last_month["daily_trips"] * current["days"]
         out.append({"month": rows[j]["key"], "actual": current["miles"],
+                    "observed_trips": current["trips"], "planned_trips": predicted_trips,
+                    "plan_quarter": last_quarter["miles_trip"] * predicted_trips,
+                    "plan_month_lag": last_month["miles_trip"] * predicted_trips,
                     "quarter": last_quarter["miles_trip"] * current["trips"],
                     "month_lag": last_month["miles_trip"] * current["trips"]})
     return out
@@ -54,14 +58,29 @@ def wape(entries, rule):
     return 100 * sum(abs(x["actual"] - x[rule]) for x in entries) / sum(x["actual"] for x in entries)
 
 
+def evaluate(months, prefix=""):
+    groups = {"all": months, "prior": months[:-3], "latest": months[-3:]}
+    return {name: {rule: wape(segment, prefix + rule) for rule in ("quarter", "month_lag")}
+            for name, segment in groups.items()}
+
+
+def shortages(months, rule):
+    gaps = [r["actual"] - r[rule] for r in months]
+    return dict(under_months=sum(gap > 0 for gap in gaps),
+                missing_miles=sum(max(gap, 0) for gap in gaps),
+                worst_pct=max(0, max(100 * g / r["actual"] for g, r in zip(gaps, months))))
+
+
 def analyze(rows):
     q = [aggregate(rows[j:j + 3]) for j in range(0, len(rows), 3)]
     comparisons = [compare(a, b) for a, b in zip(q, q[1:])]
     months = backtest(rows)
     last = comparisons[-1]
-    errors = {name: {rule: wape(segment, rule) for rule in ("quarter", "month_lag")}
-              for name, segment in [("all", months), ("prior", months[:-3]), ("latest", months[-3:])]}
-    better = all(e["month_lag"] < e["quarter"] for e in errors.values())
+    errors = evaluate(months)
+    planned = evaluate(months, "plan_")
+    risk = {k: shortages(months, "plan_" + k) for k in ("quarter", "month_lag")}
+    better = (all(x["month_lag"] < x["quarter"] for e in (errors, planned) for x in e.values())
+              and risk["month_lag"]["under_months"] <= risk["quarter"]["under_months"])
     decision = ("Test more frequent mileage updates alongside the current plan." if better
                 else "Track mileage alongside trips. Keep both planning rules in the trial.")
     def direction(change):
@@ -71,7 +90,8 @@ def analyze(rows):
     return {
         "from": rows[0]["key"], "through": rows[-1]["key"], "quarters": q,
         "comparisons": comparisons, "year_over_year": compare(q[-5], q[-1]),
-        "months": months, "wape": errors, "decision": decision,
+        "months": months, "wape": errors, "planned_wape": planned, "risk": risk,
+        "decision": decision,
         "headline": (f"In {last['to']}, daily trips {direction(last['trip_change_pct'])} "
                      f"and daily vehicle miles {direction(last['mileage_change_pct'])} versus {last['from']}. "
                      f"The previous quarter’s miles per trip would have "
@@ -94,4 +114,6 @@ def change(before, after):
     return (f"Using the archived {check['from']} ratio, the {check['to']} mileage gap was "
             f"{check['miss_miles']:+,.0f} miles. Monthly weighted absolute error was "
             f"{wape(test, 'quarter'):.2f}% at the frozen rate and {wape(test, 'month_lag'):.2f}% "
-            f"using the preceding month. These scores keep the original baseline even after revisions.")
+            f"using the preceding month. With trips estimated in advance, those errors were "
+            f"{wape(test, 'plan_quarter'):.2f}% and {wape(test, 'plan_month_lag'):.2f}%. "
+            f"The first input rate stays frozen at its previously reported value.")

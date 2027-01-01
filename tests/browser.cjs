@@ -25,22 +25,29 @@ async function checkResearch(page, width) {
   }
   const answer = page.locator("#answer");
   assert.equal(await page.locator(".bar").count(),5);
-  for (const rule of ["month_lag","quarter"]) {
-    await page.selectOption("#rule",rule);
-    for (const buffer of [0,10,30,100]) {
-      await page.fill("#buffer",String(buffer));
-      const gap = report.months.slice(-3).reduce((s,r)=>s+r.actual-r[rule]*(1+buffer/100),0)/1e6;
-      const label = Math.abs(gap)<.005 ? "Within 5k mi" :
-        Math.abs(gap).toFixed(2)+"M "+(gap>0?"short":"over");
-      assert.equal(await answer.innerText(),label);
-      await verifyLayout();
+  for (const prefix of ["plan_",""]) {
+    await page.selectOption("#volume",prefix);
+    for (const rule of ["month_lag","quarter"]) {
+      await page.selectOption("#rule",rule);
+      for (const buffer of [0,10,30,100]) {
+        await page.fill("#buffer",String(buffer));
+        const mult = 1 + buffer/100;
+        const gap = report.months.slice(-3).reduce((s,r)=>s+r.actual-r[prefix+rule]*mult,0)/1e6;
+        const label = Math.abs(gap)<.005 ? "Within 5k mi" :
+          Math.abs(gap).toFixed(2)+"M "+(gap>0?"short":"over");
+        assert.equal(await answer.innerText(),label);
+        const misses=report.months.filter(m=>m[prefix+rule]*mult<m.actual).length;
+        assert((await page.locator("#chartnote").innerText()).includes(misses+" of 15 months"));
+        await verifyLayout();
+      }
     }
+    await page.fill("#buffer","101");
+    assert(await page.locator("#error").isVisible());
+    await page.fill("#buffer","0");
+    const observed=await page.locator("#table tr").first().locator("td").allTextContents();
+    const errors=prefix ? report.planned_wape : report.wape;
+    assert.deepEqual(observed,["quarter","month_lag"].map(k=>errors.all[k].toFixed(2)+"%"));
   }
-  await page.fill("#buffer","101");
-  assert(await page.locator("#error").isVisible());
-  await page.fill("#buffer","0");
-  const observed=await page.locator("#table tr").first().locator("td").allTextContents();
-  assert.deepEqual(observed,["quarter","month_lag"].map(k=>report.wape.all[k].toFixed(2)+"%"));
   await verifyLayout();
   await page.locator('nav a[href="index.html"]').click();
   await page.waitForURL(/\/index\.html$/);

@@ -90,93 +90,167 @@
       "actual": 4875510.04,
       "month": "2025-07",
       "month_lag": 4763082.424928282,
+      "observed_trips": 778812,
+      "plan_month_lag": 3686036.100333333,
+      "plan_quarter": 3691267.5571305607,
+      "planned_trips": 602704.0666666667,
       "quarter": 4769842.494349576
     },
     {
       "actual": 5571862.8,
       "month": "2025-08",
       "month_lag": 5512991.310041088,
+      "observed_trips": 880643,
+      "plan_month_lag": 4875510.04,
+      "plan_quarter": 4769842.494349576,
+      "planned_trips": 778812.0,
       "quarter": 5393507.552209639
     },
     {
       "actual": 6567950.550000001,
       "month": "2025-09",
       "month_lag": 6431726.411143675,
+      "observed_trips": 1016546,
+      "plan_month_lag": 5392125.290322581,
+      "plan_quarter": 5219523.437622232,
+      "planned_trips": 852235.1612903227,
       "quarter": 6225846.941573941
     },
     {
       "actual": 7902019.289999999,
       "month": "2025-10",
       "month_lag": 7868727.1134111015,
+      "observed_trips": 1217872,
+      "plan_month_lag": 6786882.235000001,
+      "plan_quarter": 6679153.294476088,
+      "planned_trips": 1050430.8666666667,
       "quarter": 7743825.928176439
     },
     {
       "actual": 8414101.98,
       "month": "2025-11",
       "month_lag": 8262779.8416370265,
+      "observed_trips": 1273473,
+      "plan_month_lag": 7647115.441935482,
+      "plan_quarter": 7494025.091783651,
+      "planned_trips": 1178585.8064516129,
       "quarter": 8097364.284779217
     },
     {
       "actual": 8420126.85,
       "month": "2025-12",
       "month_lag": 8306496.977894515,
+      "observed_trips": 1257187,
+      "plan_month_lag": 8694572.046,
+      "plan_quarter": 8367276.42760519,
+      "planned_trips": 1315922.0999999999,
       "quarter": 7993809.9300799705
     },
     {
       "actual": 9092739.35,
       "month": "2026-01",
       "month_lag": 8858537.892547607,
+      "observed_trips": 1322645,
+      "plan_month_lag": 8420126.85,
+      "plan_quarter": 8296071.51952776,
+      "planned_trips": 1257187.0,
       "quarter": 8728023.36879541
     },
     {
       "actual": 8191719.63,
       "month": "2026-02",
       "month_lag": 8388615.686851498,
+      "observed_trips": 1220222,
+      "plan_month_lag": 8212796.832258063,
+      "plan_quarter": 7883375.946008757,
+      "planned_trips": 1194647.0967741935,
       "quarter": 8052142.586346504
     },
     {
       "actual": 9105108.29,
       "month": "2026-03",
       "month_lag": 9150681.352168057,
+      "observed_trips": 1363067,
+      "plan_month_lag": 9069403.87607143,
+      "plan_quarter": 8914872.149169346,
+      "planned_trips": 1350960.0714285716,
       "quarter": 8994764.75489179
     },
     {
       "actual": 9414525.129999999,
       "month": "2026-04",
       "month_lag": 9459749.187493952,
+      "observed_trips": 1416158,
+      "plan_month_lag": 8811395.119354839,
+      "plan_quarter": 8912183.762189602,
+      "planned_trips": 1319097.0967741937,
       "quarter": 9567953.991528956
     },
     {
       "actual": 9704968.28,
       "month": "2026-05",
       "month_lag": 9672684.356847066,
+      "observed_trips": 1454991,
+      "plan_month_lag": 9728342.634333333,
+      "plan_quarter": 9886885.791246587,
+      "planned_trips": 1463363.2666666668,
       "quarter": 9830320.448769633
     },
     {
       "actual": 9023791.29,
       "month": "2026-06",
       "month_lag": 8997501.73167207,
+      "observed_trips": 1348926,
+      "plan_month_lag": 9391904.787096772,
+      "plan_quarter": 9513213.337519,
+      "planned_trips": 1408055.8064516129,
       "quarter": 9113716.058502786
     },
     {
       "actual": 9479564.71,
       "month": "2026-07",
       "month_lag": 8477029.24856439,
+      "observed_trips": 1267193,
+      "plan_month_lag": 9324584.332999999,
+      "plan_quarter": 9295723.11846115,
+      "planned_trips": 1393890.2,
       "quarter": 8450791.36480918
     },
     {
       "actual": 10699558.22,
       "month": "2026-08",
       "month_lag": 9629733.45460997,
+      "observed_trips": 1287267,
+      "plan_month_lag": 9479564.71,
+      "plan_quarter": 8450791.36480918,
+      "planned_trips": 1267193.0,
       "quarter": 8584662.989618644
     },
     {
       "actual": 13122059.75,
       "month": "2026-09",
       "month_lag": 12707333.207932046,
+      "observed_trips": 1528823,
+      "plan_month_lag": 10354411.180645162,
+      "plan_quarter": 8307738.3770503,
+      "planned_trips": 1245742.2580645161,
       "quarter": 10195577.316732071
     }
   ],
+  "planned_wape": {
+    "all": {
+      "month_lag": 8.5540790458925,
+      "quarter": 11.765459189778731
+    },
+    "latest": {
+      "month_lag": 12.439865863511248,
+      "quarter": 21.761779121531703
+    },
+    "prior": {
+      "month_lag": 7.210130648092345,
+      "quarter": 8.308105817930606
+    }
+  },
   "quarters": [
     {
       "daily_miles": 150414.75439560437,
@@ -263,6 +337,18 @@
       "trips": 4083283
     }
   ],
+  "risk": {
+    "month_lag": {
+      "missing_miles": 10397844.93333717,
+      "under_months": 11,
+      "worst_pct": 24.396912936449763
+    },
+    "quarter": {
+      "missing_miles": 14575002.049816605,
+      "under_months": 13,
+      "worst_pct": 36.68876277559779
+    }
+  },
   "through": "2026-09",
   "wape": {
     "all": {
