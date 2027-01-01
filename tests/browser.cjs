@@ -6,6 +6,46 @@ const path = require("node:path");
 const fs = require("node:fs");
 const print = console.log;
 
+async function checkResearch(page, width) {
+  const report = JSON.parse(fs.readFileSync("research/results.json","utf8"));
+  await page.locator('a[href="research.html"]').first().click();
+  await page.waitForURL(/\/research\.html$/);
+  assert.deepEqual(JSON.parse(await page.locator("#data").textContent()),report);
+  assert.equal(await page.locator("#intro").textContent(),report.headline);
+  assert.equal(await page.locator("#decision").textContent(),report.decision);
+  assert((await page.locator("#snapshot").getAttribute("href")).endsWith(report.evidence.snapshot));
+  async function verifyLayout() {
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth-window.innerWidth);
+    assert(overflow<=1,"Research overflow at " +width+ "px");
+    assert(!/NaN|Infinity|undefined|@@DATA@@/.test(await page.locator("body").innerText()));
+  }
+  await verifyLayout();
+  if (process.env.STUDY_CAPTURE && [1440,390].includes(width)) {
+    await page.screenshot({path:process.env.STUDY_CAPTURE+width+".png",fullPage:true});
+  }
+  const answer = page.locator("#answer");
+  assert.equal(await page.locator(".bar").count(),5);
+  for (const rule of ["month_lag","quarter"]) {
+    await page.selectOption("#rule",rule);
+    for (const buffer of [0,10,30,100]) {
+      await page.fill("#buffer",String(buffer));
+      const gap = report.months.slice(-3).reduce((s,r)=>s+r.actual-r[rule]*(1+buffer/100),0)/1e6;
+      const label = Math.abs(gap)<.005 ? "Within 5k mi" :
+        Math.abs(gap).toFixed(2)+"M "+(gap>0?"short":"over");
+      assert.equal(await answer.innerText(),label);
+      await verifyLayout();
+    }
+  }
+  await page.fill("#buffer","101");
+  assert(await page.locator("#error").isVisible());
+  await page.fill("#buffer","0");
+  const observed=await page.locator("#table tr").first().locator("td").allTextContents();
+  assert.deepEqual(observed,["quarter","month_lag"].map(k=>report.wape.all[k].toFixed(2)+"%"));
+  await verifyLayout();
+  await page.locator('nav a[href="index.html"]').click();
+  await page.waitForURL(/\/index\.html$/);
+}
+
 async function checkControls(page) {
   for (const size of [25,35,50]) {
     await page.locator('[data-size="'+size+'"]').click();
@@ -70,6 +110,7 @@ async function checkControls(page) {
       await page.keyboard.press("Home");
       assert.equal(await tabs.first().getAttribute("aria-selected"),"true");
       await checkControls(page);
+      await checkResearch(page, width);
       print(width, "px", count, "views checked");
       await page.close();
     }

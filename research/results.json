@@ -1,0 +1,295 @@
+{
+  "change": "This snapshot is the baseline for the next review.",
+  "comparisons": [
+    {
+      "change_pct_plan": 3.8203604625669074,
+      "empty_change_pp": -1.155327326577897,
+      "expected_miles": 16389196.988133155,
+      "from": "2025 Q2",
+      "intensity_miles_day": 6805.721759422224,
+      "mileage_change_pct": 22.959458349528482,
+      "miss_miles": 626126.4018668458,
+      "miss_pct_actual": 3.6797796169705688,
+      "p1_miles_day": 6287.105478977537,
+      "to": "2025 Q3",
+      "trip_change_pct": 18.434821264045098,
+      "volume_miles_day": 27728.69112758209
+    },
+    {
+      "change_pct_plan": 3.781195601241505,
+      "empty_change_pp": 0.03481122270236625,
+      "expected_miles": 23835000.143035628,
+      "from": "2025 Q3",
+      "intensity_miles_day": 9796.173662656189,
+      "mileage_change_pct": 45.37630318879291,
+      "miss_miles": 901247.9769643694,
+      "miss_pct_actual": 3.643430372270895,
+      "p1_miles_day": 29750.98641304348,
+      "to": "2025 Q4",
+      "trip_change_pct": 40.0796188043278,
+      "volume_miles_day": 74126.92122864813
+    },
+    {
+      "change_pct_plan": 2.3846293395738405,
+      "empty_change_pp": -0.7564567655430423,
+      "expected_miles": 25774930.710033707,
+      "from": "2025 Q4",
+      "intensity_miles_day": 6829.295110736594,
+      "mileage_change_pct": 9.05454201201723,
+      "miss_miles": 614636.5599662922,
+      "miss_pct_actual": 2.3290891952783888,
+      "p1_miles_day": 1502.2818405797152,
+      "to": "2026 Q1",
+      "trip_change_pct": 6.514564457055005,
+      "volume_miles_day": 17515.856826461506
+    },
+    {
+      "change_pct_plan": -1.2931604996742507,
+      "empty_change_pp": -1.9759089594651797,
+      "expected_miles": 28511990.498801373,
+      "from": "2026 Q1",
+      "intensity_miles_day": -4051.712074740383,
+      "mileage_change_pct": 5.473566695452803,
+      "miss_miles": -368705.7988013737,
+      "miss_pct_actual": -1.3101022241422067,
+      "p1_miles_day": -3193.1593369963375,
+      "to": "2026 Q2",
+      "trip_change_pct": 6.855378238612042,
+      "volume_miles_day": 20101.162798794092
+    },
+    {
+      "change_pct_plan": 22.291300168656257,
+      "empty_change_pp": 6.7832241057101825,
+      "expected_miles": 27231031.671159897,
+      "from": "2026 Q2",
+      "intensity_miles_day": 65979.90227000113,
+      "mileage_change_pct": 17.04111177556853,
+      "miss_miles": 6070151.008840103,
+      "miss_pct_actual": 18.228034322894217,
+      "p1_miles_day": 39560.984235547076,
+      "to": "2026 Q3",
+      "trip_change_pct": -4.293182250779082,
+      "volume_miles_day": -13277.390148644234
+    }
+  ],
+  "decision": "Test more frequent mileage updates alongside the current plan.",
+  "evidence": {
+    "added": 18,
+    "left_window": 0,
+    "overlap": 0,
+    "retrieved_utc": "2027-01-01",
+    "revised": 0,
+    "sha256": "d7387445e05d0f4f435199b549e800dd1d1c558ae920e65a9f9aebf659e3be10",
+    "snapshot": "00001-2027-01-01-d7387445e05d.json",
+    "vintages": 1
+  },
+  "from": "2025-04",
+  "headline": "In 2026 Q3, daily trips fell 4.3% and daily vehicle miles rose 17.0% versus 2026 Q2. The previous quarter’s miles per trip would have underestimated mileage by 6.07 million miles.",
+  "months": [
+    {
+      "actual": 4875510.04,
+      "month": "2025-07",
+      "month_lag": 4763082.424928282,
+      "quarter": 4769842.494349576
+    },
+    {
+      "actual": 5571862.8,
+      "month": "2025-08",
+      "month_lag": 5512991.310041088,
+      "quarter": 5393507.552209639
+    },
+    {
+      "actual": 6567950.550000001,
+      "month": "2025-09",
+      "month_lag": 6431726.411143675,
+      "quarter": 6225846.941573941
+    },
+    {
+      "actual": 7902019.289999999,
+      "month": "2025-10",
+      "month_lag": 7868727.1134111015,
+      "quarter": 7743825.928176439
+    },
+    {
+      "actual": 8414101.98,
+      "month": "2025-11",
+      "month_lag": 8262779.8416370265,
+      "quarter": 8097364.284779217
+    },
+    {
+      "actual": 8420126.85,
+      "month": "2025-12",
+      "month_lag": 8306496.977894515,
+      "quarter": 7993809.9300799705
+    },
+    {
+      "actual": 9092739.35,
+      "month": "2026-01",
+      "month_lag": 8858537.892547607,
+      "quarter": 8728023.36879541
+    },
+    {
+      "actual": 8191719.63,
+      "month": "2026-02",
+      "month_lag": 8388615.686851498,
+      "quarter": 8052142.586346504
+    },
+    {
+      "actual": 9105108.29,
+      "month": "2026-03",
+      "month_lag": 9150681.352168057,
+      "quarter": 8994764.75489179
+    },
+    {
+      "actual": 9414525.129999999,
+      "month": "2026-04",
+      "month_lag": 9459749.187493952,
+      "quarter": 9567953.991528956
+    },
+    {
+      "actual": 9704968.28,
+      "month": "2026-05",
+      "month_lag": 9672684.356847066,
+      "quarter": 9830320.448769633
+    },
+    {
+      "actual": 9023791.29,
+      "month": "2026-06",
+      "month_lag": 8997501.73167207,
+      "quarter": 9113716.058502786
+    },
+    {
+      "actual": 9479564.71,
+      "month": "2026-07",
+      "month_lag": 8477029.24856439,
+      "quarter": 8450791.36480918
+    },
+    {
+      "actual": 10699558.22,
+      "month": "2026-08",
+      "month_lag": 9629733.45460997,
+      "quarter": 8584662.989618644
+    },
+    {
+      "actual": 13122059.75,
+      "month": "2026-09",
+      "month_lag": 12707333.207932046,
+      "quarter": 10195577.316732071
+    }
+  ],
+  "quarters": [
+    {
+      "daily_miles": 150414.75439560437,
+      "daily_trips": 24559.472527472528,
+      "days": 91,
+      "empty_pct": 44.94104869804811,
+      "miles": 13687742.649999999,
+      "miles_trip": 6.124510786107014,
+      "p1": 4267075.17,
+      "p2": 1884339.92,
+      "p3": 7536327.56,
+      "passenger_miles_per_vehicle_mile": 0.7538062676828601,
+      "period": "2025 Q2",
+      "trips": 2234912
+    },
+    {
+      "daily_miles": 184949.16728260872,
+      "daily_trips": 29086.967391304348,
+      "days": 92,
+      "empty_pct": 43.78572137147021,
+      "miles": 17015323.39,
+      "miles_trip": 6.358489174705092,
+      "p1": 4892379.81,
+      "p2": 2557902.28,
+      "p3": 9565041.3,
+      "passenger_miles_per_vehicle_mile": 0.7554058918183159,
+      "period": "2025 Q3",
+      "trips": 2676001
+    },
+    {
+      "daily_miles": 268872.262173913,
+      "daily_trips": 40744.913043478264,
+      "days": 92,
+      "empty_pct": 43.820532594172576,
+      "miles": 24736248.119999997,
+      "miles_trip": 6.598916087684458,
+      "p1": 7629470.56,
+      "p2": 3210085.11,
+      "p3": 13896692.45,
+      "passenger_miles_per_vehicle_mile": 0.7011059808208295,
+      "period": "2025 Q4",
+      "trips": 3748532
+    },
+    {
+      "daily_miles": 293217.4141111111,
+      "daily_trips": 43399.26666666667,
+      "days": 90,
+      "empty_pct": 43.064075828629534,
+      "miles": 26389567.27,
+      "miles_trip": 6.75627577680524,
+      "p1": 7598817.87,
+      "p2": 3765605.39,
+      "p3": 15025144.01,
+      "passenger_miles_per_vehicle_mile": 0.6934464094378461,
+      "period": "2026 Q1",
+      "trips": 3905934
+    },
+    {
+      "daily_miles": 309266.8648351648,
+      "daily_trips": 46374.45054945055,
+      "days": 91,
+      "empty_pct": 41.088166869164354,
+      "miles": 28143284.7,
+      "miles_trip": 6.668906287210535,
+      "p1": 7392671.68,
+      "p2": 4170888.1,
+      "p3": 16579724.92,
+      "passenger_miles_per_vehicle_mile": 0.8951430612504162,
+      "period": "2026 Q2",
+      "trips": 4220075
+    },
+    {
+      "daily_miles": 361969.3769565217,
+      "daily_trips": 44383.510869565216,
+      "days": 92,
+      "empty_pct": 47.87139097487454,
+      "miles": 33301182.68,
+      "miles_trip": 8.155492205659025,
+      "p1": 11113520.38,
+      "p2": 4828218.98,
+      "p3": 17359443.32,
+      "passenger_miles_per_vehicle_mile": 0.8124705140352091,
+      "period": "2026 Q3",
+      "trips": 4083283
+    }
+  ],
+  "through": "2026-09",
+  "wape": {
+    "all": {
+      "month_lag": 2.8346684667656685,
+      "quarter": 6.621775365887593
+    },
+    "latest": {
+      "month_lag": 7.468463786384646,
+      "quarter": 18.228034322894224
+    },
+    "prior": {
+      "month_lag": 1.2320118909342341,
+      "quarter": 2.6076042695736863
+    }
+  },
+  "year_over_year": {
+    "change_pct_plan": 28.261478184198975,
+    "empty_change_pp": 4.085669603404327,
+    "expected_miles": 25963510.75275733,
+    "from": "2025 Q3",
+    "intensity_miles_day": 79757.30355698551,
+    "mileage_change_pct": 95.71289899533313,
+    "miss_miles": 7337671.92724267,
+    "miss_pct_actual": 22.034268265341595,
+    "p1_miles_day": 67621.09315217394,
+    "to": "2026 Q3",
+    "trip_change_pct": 52.588993800824426,
+    "volume_miles_day": 97262.90611692751
+  }
+}
