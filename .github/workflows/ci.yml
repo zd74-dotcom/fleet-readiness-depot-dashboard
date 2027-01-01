@@ -1,0 +1,34 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Check Python syntax
+        run: python3 -m py_compile src/*.py tests/*.py
+
+      - name: Check dashboard JS syntax
+        run: node --check dashboard/app.js
+
+      - name: Rebuild Excel scorecard workbook
+        run: python3 src/build_excel_scorecard.py
+
+      - name: Run automated integrity, regulatory & simulator tests
+        run: pytest -v tests/test_pipeline.py

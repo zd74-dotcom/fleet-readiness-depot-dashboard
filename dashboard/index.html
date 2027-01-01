@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Fleet Readiness &amp; Depot Performance Dashboard</title>
+  <link rel="stylesheet" href="styles.css" />
+  <script src="vendor/plotly.min.js"></script>
+  <script src="data/dashboard_data.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-badge">AV</div>
+        <div>
+          <h1>Fleet Readiness &amp; Depot Performance Dashboard</h1>
+          <p class="subtitle" id="header-subtitle">Autonomous Mobility Fleet Operations · Loading simulated dataset…</p>
+        </div>
+      </div>
+      <div class="topbar-controls">
+        <label class="control-group">
+          <span>Depot</span>
+          <select id="global-depot-select" aria-label="Filter by depot">
+            <option value="ALL">All 6 Depots (Network)</option>
+          </select>
+        </label>
+        <label class="control-group">
+          <span>Window</span>
+          <select id="global-window-select" aria-label="Filter by time window">
+            <option value="full_180d">Full 180 Days</option>
+            <option value="last_90d">Last 90 Days</option>
+            <option value="last_30d">Last 30 Days</option>
+          </select>
+        </label>
+        <div class="topbar-meta">
+          <span class="pill pill-slate" id="pill-fleet">200 AVs</span>
+          <span class="pill pill-teal" id="pill-window">180 Days</span>
+        </div>
+      </div>
+    </div>
+    <nav class="tab-bar" role="tablist" aria-label="Dashboard Views">
+      <button class="tab-btn active" data-tab="overview" role="tab" aria-selected="true">Executive Fleet Overview</button>
+      <button class="tab-btn" data-tab="depots" role="tab" aria-selected="false">Depot Performance</button>
+      <button class="tab-btn" data-tab="maintenance" role="tab" aria-selected="false">MTTR &amp; Turnaround (TAT)</button>
+      <button class="tab-btn" data-tab="dispatch" role="tab" aria-selected="false">Downtime &amp; Dispatch</button>
+      <button class="tab-btn" data-tab="simulator" role="tab" aria-selected="false">Optimization &amp; What-If</button>
+      <button class="tab-btn tab-btn-real" data-tab="regulatory" role="tab" aria-selected="false">CA Regulatory Benchmark <span class="tab-badge-real">REAL DATA</span></button>
+    </nav>
+  </header>
+
+  <main class="container">
+    <!-- TAB 1: EXECUTIVE FLEET OVERVIEW -->
+    <section id="tab-overview" class="tab-panel active">
+      <div class="scope-banner" id="scope-banner"></div>
+      <div class="kpi-grid" id="exec-kpi-grid"></div>
+
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2>Weekly Fleet Readiness &amp; Utilization Trajectory</h2>
+            <p class="card-desc">Vehicle readiness % and 18h operating-window utilization % vs. SLA targets (Jun – Nov 2026)</p>
+          </div>
+          <div class="segmented" id="trend-mode">
+            <button class="seg-btn active" data-mode="focus">Selected Scope</button>
+            <button class="seg-btn" data-mode="all_depots">Compare All Depots (Readiness)</button>
+          </div>
+        </div>
+        <div id="chart-weekly-trend" class="chart-box"></div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2>24-Hour Fleet State Allocation</h2>
+              <p class="card-desc">Strictly conserved daily vehicle-hours across active service, standby, charging, PM &amp; downtime</p>
+            </div>
+            <span class="pill pill-teal" id="pill-integrity">Max err 0.00</span>
+          </div>
+          <div id="chart-state-alloc" class="chart-box"></div>
+        </div>
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2>Hardware Generation Reliability (Gen-3.1 vs. Gen-3.2)</h2>
+              <p class="card-desc">Fleet-wide comparison of readiness, fault rate per 1k revenue km, and Welch's t-test on MTTR</p>
+            </div>
+          </div>
+          <div id="hw-gen-panel"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: DEPOT PERFORMANCE COMPARISON -->
+    <section id="tab-depots" class="tab-panel">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2>Depot Performance Scorecard (Click Headers to Sort)</h2>
+            <p class="card-desc">Weighted Composite Index (0–100) across Readiness (25%), MTTR (18%), On-Time Dispatch (18%), Utilization (15%), TAT (12%), Downtime (12%)</p>
+          </div>
+          <span class="pill pill-amber" id="depot-spread-pill">Spread —</span>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table" id="depot-scorecard-table">
+            <thead>
+              <tr>
+                <th data-sort="rank">Rank</th>
+                <th data-sort="depot_id">Depot</th>
+                <th data-sort="vehicle_count">AVs</th>
+                <th data-sort="readiness_rate_pct">Readiness %</th>
+                <th data-sort="corrective_mttr_hrs">MTTR (h)</th>
+                <th data-sort="fleet_utilization_pct">Util. %</th>
+                <th data-sort="maint_tat_hrs">TAT (h)</th>
+                <th data-sort="downtime_pct">Downtime %</th>
+                <th data-sort="ontime_dispatch_pct">On-Time %</th>
+                <th data-sort="pce_pct">PCE %</th>
+                <th data-sort="composite_score">Score</th>
+                <th>Tier</th>
+              </tr>
+            </thead>
+            <tbody id="depot-scorecard-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2>Normalized Depot KPI Heatmap</h2>
+              <p class="card-desc">Color indicates relative rank (0 = lowest depot, 100 = leader); cell shows actual metric value</p>
+            </div>
+          </div>
+          <div id="chart-depot-heatmap" class="chart-box"></div>
+        </div>
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2>Multi-Metric Depot Profile (Normalized 0–100)</h2>
+              <p class="card-desc">Leader (<code>FCS-01</code>) vs. selected depot vs. lowest-ranked depot</p>
+            </div>
+          </div>
+          <div id="chart-depot-radar" class="chart-box"></div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2>Bay Saturation vs. Maintenance TAT</h2>
+              <p class="card-desc">Bubble size reflects work-order volume; highlights bay-constrained annexes</p>
+            </div>
+          </div>
+          <div id="chart-bay-scatter" class="chart-box-sm"></div>
+        </div>
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2>Charger Saturation vs. On-Time Dispatch %</h2>
+              <p class="card-desc">Bubble size reflects dispatch volume; highlights peak DC fast-charging pressure</p>
+            </div>
+          </div>
+          <div id="chart-charger-scatter" class="chart-box-sm"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: MAINTENANCE, MTTR & TURNAROUND (TAT) -->
+    <section id="tab-maintenance" class="tab-panel">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2>5-Stage Maintenance Workflow Swimlane (Click Stage to Inspect)</h2>
+            <p class="card-desc">Value-added active technical work vs. non-value-added (NVA) queue &amp; parts waiting waste</p>
+          </div>
+          <span class="pill pill-amber" id="pill-pce">PCE —</span>
+        </div>
+        <div class="svg-wrap" id="maint-swimlane-svg"></div>
+        <div class="stage-inspector" id="stage-inspector"></div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2>Corrective MTTR 5-Stage Decomposition by Depot</h2>
+              <p class="card-desc">Mean hours per unscheduled corrective work order vs. MTTR target line</p>
+            </div>
+          </div>
+          <div id="chart-mttr-stages" class="chart-box"></div>
+        </div>
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2>Repair Tail Distribution (Median P50 · Mean · P90)</h2>
+              <p class="card-desc">Exposes right-skewed parts-wait and complex sensor/HV battery repair tails</p>
+            </div>
+          </div>
+          <div id="chart-mttr-tail" class="chart-box"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: VEHICLE DOWNTIME & ON-TIME DISPATCH -->
+    <section id="tab-dispatch" class="tab-panel">
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2>AV Subsystem Downtime Pareto (80/20)</h2>
+              <p class="card-desc">Total downtime hours &amp; cumulative share (teal = Corrective, amber = Scheduled PM)</p>
+            </div>
+          </div>
+          <div id="chart-pareto-subsystems" class="chart-box"></div>
+        </div>
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2>Unscheduled vs. Scheduled Downtime by Depot</h2>
+              <p class="card-desc">Percentage of total 24h vehicle-hours lost to maintenance vs. target ceiling</p>
+            </div>
+          </div>
+          <div id="chart-downtime-split" class="chart-box"></div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2>On-Time Dispatch % Heatmap (Shift × Depot)</h2>
+              <p class="card-desc">Identifies Morning Peak sensor-fail and Evening Peak charging bottlenecks (grace ≤ 5 min)</p>
+            </div>
+          </div>
+          <div id="chart-shift-heatmap" class="chart-box"></div>
+        </div>
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2>Late &amp; Missed Dispatch Root-Cause Mix</h2>
+              <p class="card-desc">Share of delayed/missed pull-outs attributable to each operational root cause</p>
+            </div>
+          </div>
+          <div id="chart-dispatch-causes" class="chart-box"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 5: OPTIMIZATION & WHAT-IF SIMULATOR -->
+    <section id="tab-simulator" class="tab-panel">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2>Counterfactual Depot Optimization Simulator</h2>
+            <p class="card-desc">Reproduces the Python bootstrap optimization model live in-browser (35% physical work floor enforced on active diagnostics &amp; calibration)</p>
+          </div>
+          <div class="segmented" id="sim-scope-toggle">
+            <button class="seg-btn active" data-scope="network">All 6 Depots</button>
+            <button class="seg-btn" data-scope="lagging">Lagging 3 (AUS-01, LAS-02, SEA-01)</button>
+          </div>
+        </div>
+
+        <div class="preset-bar" id="sim-presets">
+          <button class="preset-btn" data-preset="baseline">Baseline (As-Is)</button>
+          <button class="preset-btn" data-preset="conservative">Conservative</button>
+          <button class="preset-btn active" data-preset="base">Base (Recommended)</button>
+          <button class="preset-btn" data-preset="ambitious">Ambitious</button>
+        </div>
+
+        <div class="slider-grid">
+          <div class="slider-card">
+            <div class="slider-label">
+              <span>Parts &amp; Intake Queue Reduction</span>
+              <strong id="val-parts">40%</strong>
+            </div>
+            <input type="range" id="sl-parts" min="0" max="60" step="1" value="40" />
+            <p class="slider-hint">Pre-positioned AV spares + fast-track bay triage</p>
+          </div>
+          <div class="slider-card">
+            <div class="slider-label">
+              <span>Auto-Calibration &amp; Diagnostics Gain</span>
+              <strong id="val-calib">30%</strong>
+            </div>
+            <input type="range" id="sl-calib" min="0" max="50" step="1" value="30" />
+            <p class="slider-hint">Multi-sensor rig + automated log diagnostics</p>
+          </div>
+          <div class="slider-card">
+            <div class="slider-label">
+              <span>Unscheduled Fault Frequency Drop</span>
+              <strong id="val-fault">15%</strong>
+            </div>
+            <input type="range" id="sl-fault" min="0" max="35" step="1" value="15" />
+            <p class="slider-hint">Predictive telemetry &amp; OTA firmware stability</p>
+          </div>
+          <div class="slider-card">
+            <div class="slider-label">
+              <span>Charger &amp; Staging Delay Reduction</span>
+              <strong id="val-dispatch">38%</strong>
+            </div>
+            <input type="range" id="sl-dispatch" min="0" max="60" step="1" value="38" />
+            <p class="slider-hint">SoC-aware charger scheduling &amp; pre-trip staging</p>
+          </div>
+        </div>
+
+        <div class="sim-kpi-grid" id="sim-kpi-grid"></div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2>Downtime Hours Recovered by Lever (180 Days)</h2>
+              <p class="card-desc">Sequential non-overlapping attribution summing to total recovered fleet hours</p>
+            </div>
+          </div>
+          <div id="chart-sim-waterfall" class="chart-box-sm"></div>
+        </div>
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2>Projected Readiness Lift by Depot (Baseline → Simulated)</h2>
+              <p class="card-desc">Shows targeted depots closing the gap toward the 88% readiness target</p>
+            </div>
+          </div>
+          <div id="chart-sim-depots" class="chart-box-sm"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 6: REAL CA REGULATORY BENCHMARK (CPUC & DMV) -->
+    <section id="tab-regulatory" class="tab-panel">
+      <div class="real-banner" id="reg-source-banner"></div>
+      <div class="kpi-grid" id="reg-kpi-grid"></div>
+
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2>CA CPUC Monthly Commercial Robotaxi Scaling (Real Public Filings)</h2>
+            <p class="card-desc" id="reg-cpuc-desc">Official California Public Utilities Commission Deployment Program (via Our World in Data)</p>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <div class="segmented" id="reg-cpuc-unit">
+              <button class="seg-btn active" data-unit="miles">Passenger-Miles</button>
+              <button class="seg-btn" data-unit="km">Passenger-Km</button>
+            </div>
+            <div class="segmented" id="reg-cpuc-scale">
+              <button class="seg-btn active" data-scale="linear">Linear</button>
+              <button class="seg-btn" data-scale="log">Log Scale</button>
+            </div>
+          </div>
+        </div>
+        <div id="chart-reg-cpuc" class="chart-box"></div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2>CA DMV Annual Testing — Zoox vs. Waymo (2021–2024)</h2>
+              <p class="card-desc">Public-road Testing Permit filings (Dec 1 – Nov 30 cycles; excludes commercial Deployment miles)</p>
+            </div>
+            <div class="segmented" id="reg-dmv-metric">
+              <button class="seg-btn active" data-metric="drivered">Drivered</button>
+              <button class="seg-btn" data-metric="driverless">Driverless</button>
+              <button class="seg-btn" data-metric="mpi">MPI</button>
+            </div>
+          </div>
+          <div id="chart-reg-dmv" class="chart-box"></div>
+        </div>
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2>Annual CA DMV Filings (Zoox vs. Waymo)</h2>
+              <p class="card-desc">Exact reported mileage, disengagements, MPI, and permitted driverless test fleet</p>
+            </div>
+            <span class="pill pill-real">REAL DATA</span>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table" id="reg-dmv-table">
+              <thead>
+                <tr>
+                  <th>Year</th>
+                  <th>Operator</th>
+                  <th>Drivered Mi</th>
+                  <th>Diseng.</th>
+                  <th>MPI</th>
+                  <th>Driverless Mi</th>
+                  <th>AVs</th>
+                </tr>
+              </thead>
+              <tbody id="reg-dmv-tbody"></tbody>
+            </table>
+          </div>
+          <div class="caveat-box" id="reg-dmv-caveat"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2>Operational Bridge: Real Regulatory Signals → Internal Depot KPIs</h2>
+            <p class="card-desc">How public CA CPUC &amp; DMV filings connect directly to the 7 internal depot metrics in Tabs 1–5</p>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>External Regulatory Metric</th>
+                <th>Real Observed Signal</th>
+                <th>Internal Depot KPI (Tabs 1–5)</th>
+                <th>Operational Link</th>
+              </tr>
+            </thead>
+            <tbody id="reg-bridge-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <p>Fleet Readiness &amp; Depot Performance Dashboard · Deterministic Simulated Autonomous Mobility Dataset (<code>seed=42</code>, 200 AVs, 6 Depots, 180 Days) · Built for offline interactive analytics</p>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
