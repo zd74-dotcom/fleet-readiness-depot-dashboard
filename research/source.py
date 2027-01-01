@@ -89,6 +89,8 @@ def validate(rows, stamp, urls):
         raise ValueError("Expected six filings covering 18 months")
     prior = None
     for i, row in enumerate(rows):
+        if set(row) != {"key", "trips", *METRICS}:
+            raise ValueError("Unexpected deployment fields")
         first = datetime.strptime(row["key"], "%Y-%m")
         year, month = first.year, first.month
         last_day = calendar.monthrange(year, month)[1]
