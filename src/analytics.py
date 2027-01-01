@@ -9,6 +9,11 @@ supporting instant cross-filtering by:
 from __future__ import annotations
 
 import json
+import sqlite3
+from hashlib import sha256
+
+from src.config import SQLITE_DB_PATH, RANDOM_SEED
+from src.launch import launch_analysis, target_score
 from typing import Dict, List, Tuple
 
 import numpy as np
@@ -115,7 +120,7 @@ def _compute_kpi_summary(
     missed_pct = float((dp["status"] == "Missed").mean() * 100.0) if n_dsp else 0.0
     avg_delay_mins = float(dp["dispatch_delay_mins"].mean()) if n_dsp else 0.0
     delayed_only = dp[dp["status"] != "On-Time"]
-    avg_delayed_only_mins = float(delayed_only["dispatch_delay_mins"].mean()) if len(delayed_only) else 0.0
+    avg_delayed_only_mins = float(delayed_only["dispatch_delay_mins"].mean()) if delayed_only["dispatch_delay_mins"].notna().any() else 0.0
 
     # Days covered in slice
     n_days = max(1, int(ds["date"].nunique()))
@@ -260,7 +265,7 @@ def _compute_dispatch_by_shift(dp: pd.DataFrame) -> List[dict]:
                 "ontime_pct": round(float((sub["status"] == "On-Time").mean() * 100.0), 2),
                 "late_pct": round(float((sub["status"] == "Late").mean() * 100.0), 2),
                 "missed_pct": round(float((sub["status"] == "Missed").mean() * 100.0), 2),
-                "avg_delay_mins": round(float(sub["dispatch_delay_mins"].mean()), 2),
+                "avg_delay_mins": round(float(sub["dispatch_delay_mins"].mean()) if sub["dispatch_delay_mins"].notna().any() else 0, 2),
             }
         )
     return out
@@ -285,7 +290,7 @@ def _compute_root_causes(dp: pd.DataFrame) -> List[dict]:
             "late_count": int(r.late_count),
             "missed_count": int(r.missed_count),
             "share_pct": round(float(r.count / tot * 100.0), 2),
-            "avg_delay_mins": round(float(r.avg_delay_mins), 1),
+            "avg_delay_mins": round(float(r.avg_delay_mins), 1) if pd.notna(r.avg_delay_mins) else None,
         }
         for r in grp.itertuples(index=False)
     ]
@@ -321,6 +326,7 @@ def _add_composite_scores(depot_rows: List[dict]) -> List[dict]:
             + COMPOSITE_WEIGHTS["ontime_dispatch_pct"] * n_otd[i]
         )
         r["composite_score"] = round(score, 1)
+        r["target_score"] = target_score(r)
         r["norm_scores"] = {
             "Readiness": round(n_ready[i], 1),
             "MTTR": round(n_mttr[i], 1),
@@ -634,11 +640,28 @@ def run_analytics_and_export() -> dict:
         .max()
     )
 
+    with sqlite3.connect(str(SQLITE_DB_PATH)) as warehouse:
+        release_check = {
+            "conflicts": warehouse.execute("SELECT COUNT(*) FROM v_release_conflicts").fetchone()[0],
+            "bad_status": warehouse.execute("SELECT COUNT(*) FROM v_status_conflicts").fetchone()[0],
+            "departures": int(dispatch_df.actual_dispatch_at.notna().sum()),
+            "missed": int(dispatch_df.status.eq("Missed").sum()),
+            "held": int((dispatch_df.maintenance_hold.eq(1) & dispatch_df.cancelled.eq(0)).sum()),
+            "held_missed": int((dispatch_df.maintenance_hold.eq(1) & dispatch_df.cancelled.eq(0)
+                                 & dispatch_df.status.eq("Missed")).sum()),
+        }
+    snapshot = sha256()
+    for csv in ("depots", "vehicles", "vehicle_daily_status", "maintenance_work_orders", "dispatch_logs"):
+        snapshot.update((DATA_RAW_DIR / (csv + ".csv")).read_bytes())
     payload = {
+        "release_audit": release_check,
+        "launch": launch_analysis(windows_payload, daily_df, wo_df, dispatch_df),
         "meta": {
             "title": "Fleet Readiness & Depot Performance Dashboard",
             "subtitle": "Autonomous Mobility Fleet Operations · Simulated 200-AV / 6-Depot Dataset",
             "is_simulated": True,
+            "snapshot": snapshot.hexdigest()[:12],
+            "seed": RANDOM_SEED,
             "sim_days": SIM_DAYS,
             "operating_window_hrs": OPERATING_WINDOW_HRS,
             "vehicle_count": int(len(vehicles_df)),
@@ -660,7 +683,7 @@ def run_analytics_and_export() -> dict:
         "regulatory_benchmark": build_regulatory_benchmark_payload(),
     }
 
-    json_text = json.dumps(payload, indent=2)
+    json_text = json.dumps(payload, indent=2, allow_nan=False)
     DASHBOARD_JSON_PATH.write_text(json_text, encoding="utf-8")
     DASHBOARD_PUBLIC_JSON_PATH.write_text(json_text, encoding="utf-8")
     DASHBOARD_JS_PATH.write_text(f"window.FLEET_DASHBOARD_DATA = {json_text};\n", encoding="utf-8")

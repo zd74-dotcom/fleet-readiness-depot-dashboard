@@ -507,20 +507,56 @@ def _build_daily_status_df(
     return pd.DataFrame(rows)
 
 
+def _release_time(candidate: int, intervals: list[tuple[int, int]]) -> int:
+    """Advance through sorted, half-open maintenance holds at CSV second precision."""
+    for start, end in intervals:
+        if candidate < start:
+            break
+        if candidate < end:
+            candidate = end
+    return candidate
+
+
+def _dispatch_result(scheduled, proposed, intervals, retest_until=0, cancelled=False):
+    """Keep the planned vehicle. A cancelled or >30 minute slot has no departure."""
+    candidate = max(proposed, retest_until)
+    cleared = _release_time(candidate, intervals)
+    cause = None
+    if cleared > candidate:
+        cause = "Late Return from Maintenance"
+    elif candidate > proposed:
+        cause = "Pre-Trip Sensor Calibration Fail"
+    if cancelled or cleared - scheduled > 1800:
+        return None, "Missed", None if cancelled else cause
+    if cleared - scheduled <= 300:
+        return cleared, "On-Time", None
+    return cleared, "Late", cause
+
+
 def _build_dispatch_logs_df(
     rng: np.random.Generator,
     vehicles_df: pd.DataFrame,
     unsched_intervals: Dict[str, List[Tuple[float, float]]],
     pm_intervals: Dict[str, List[Tuple[float, float]]],
+    daily_df: pd.DataFrame,
     sim_start: datetime,
 ) -> pd.DataFrame:
     """Build shift-level dispatch log correlated with maintenance clearance & depot saturation."""
     depot_map = {d["depot_id"]: d for d in DEPOTS}
-    # Precompute merged maintenance intervals for fast lookup
+    # Use the same truncation as opened_at and cleared_at in the exported work orders.
+    def seconds(hours):
+        return int(round(hours * 3600, 6))
+
+    def stamp(offset):
+        return (sim_start + timedelta(seconds=offset)).strftime("%Y-%m-%d %H:%M:%S")
+
     all_maint = {
-        vid: _merge_intervals(unsched_intervals[vid] + pm_intervals[vid])
+        vid: [(seconds(a), seconds(b)) for a, b in
+              _merge_intervals(unsched_intervals[vid] + pm_intervals[vid])]
         for vid in vehicles_df["vehicle_id"]
     }
+    failed_gates = set(daily_df.loc[daily_df.pre_shift_ready == 0,
+                                    ["vehicle_id", "date"]].itertuples(index=False, name=None))
 
     rows = []
     dispatch_counter = 1
@@ -550,7 +586,9 @@ def _build_dispatch_logs_df(
         did = v.depot_id
         vid = v.vehicle_id
         m_iv = all_maint[vid]
-        weights = cause_weights[did]
+        weights = cause_weights[did].copy()
+        # Maintenance is attributed from the actual release check, never a random draw.
+        weights[2] = 0
 
         for day_idx in range(SIM_DAYS):
             is_wknd = 1 if dates[day_idx].weekday() >= 5 else 0
@@ -573,63 +611,37 @@ def _build_dispatch_logs_df(
                 sched_offset = float(shift["start_hour"] + rng.uniform(0.0, 0.75))
                 sched_hr = day_idx * 24.0 + sched_offset
 
-                # Skip if vehicle was already solidly mid-maintenance (>1.5h prior and >1.0h after)
-                # Keep borderline maintenance overlaps so "Late Return from Maintenance" surfaces naturally
-                deep_in_shop = _clip_hours_for_day(m_iv, sched_hr - 1.5, sched_hr + 1.0) >= 2.2
-                if deep_in_shop:
-                    continue
-
-                borderline_shop = _clip_hours_for_day(m_iv, sched_hr - 1.2, sched_hr + 0.8) > 0.0
-                # Check if recently cleared from maintenance in prior 3 hours
-                recent_clear = _clip_hours_for_day(m_iv, sched_hr - 3.0, sched_hr) > 0.0
-
+                # Schedule first, without consulting future maintenance or dropping busy AVs.
+                scheduled = seconds(sched_hr)
                 delay_prob = depot["base_delay_prob"] * shift["demand_mult"] * ramp_mult
-                if recent_clear:
-                    delay_prob += 0.14
-                if borderline_shop:
-                    delay_prob += 0.35
-                # Evening peak charger saturation in Las Vegas / SF
                 if shift["start_hour"] == 15 and did in ("LAS-01", "LAS-02"):
                     delay_prob *= 1.18
-
-                delay_prob = float(np.clip(delay_prob, 0.015, 0.65))
-                is_delayed = rng.random() < delay_prob
-
-                if not is_delayed:
-                    # On-time: early (-2 min) to <= 5.0 min grace threshold
-                    delay_mins = round(float(np.clip(rng.normal(1.1, 1.4), -2.0, 5.0)), 2)
-                    status = "On-Time"
-                    root_cause = "None"
-                    actual_dt = sim_start + timedelta(hours=sched_hr, minutes=max(-2.0, delay_mins))
-                    actual_str = actual_dt.strftime("%Y-%m-%d %H:%M:%S")
+                delayed = rng.random() < delay_prob
+                cancelled = False
+                cause = "None"
+                if delayed:
+                    w = weights.copy()
+                    if shift["start_hour"] == 15:
+                        w[1] *= 1.35
+                    elif shift["start_hour"] == 6:
+                        w[0] *= 1.35
+                    if did in ("SFO-01", "SEA-01") and 60 <= day_idx < 120:
+                        w[0] *= 1.40
+                        w[4] *= 1.35
+                    cause = str(rng.choice(cause_names, p=w / w.sum()))
+                    cancelled = rng.random() < 0.10
+                    offset_sec = round((rng.gamma(2.2, 6.2) + 5.2) * 60)
                 else:
-                    # 10-14% of delayed dispatches escalate to Missed/Unfilled (> 30m or cancelled)
-                    is_missed = rng.random() < (0.14 if borderline_shop else 0.10)
-                    if borderline_shop and rng.random() < 0.72:
-                        root_cause = "Late Return from Maintenance"
-                    else:
-                        w = weights.copy()
-                        if shift["start_hour"] == 15:
-                            w[1] *= 1.35  # Charging queue
-                        elif shift["start_hour"] == 6:
-                            w[0] *= 1.35  # Pre-trip sensor calibration
-                        if did in ("SFO-01", "SEA-01") and 60 <= day_idx < 120:
-                            w[0] *= 1.40
-                            w[4] *= 1.35
-                        w = w / w.sum()
-                        root_cause = str(rng.choice(cause_names, p=w))
-
-                    if is_missed:
-                        status = "Missed"
-                        delay_mins = round(float(np.clip(rng.gamma(3.0, 14.0) + 25.0, 25.0, 95.0)), 2)
-                        actual_str = ""
-                    else:
-                        status = "Late"
-                        delay_mins = round(float(np.clip(rng.gamma(2.2, 6.2) + 5.2, 5.2, 48.0)), 2)
-                        actual_dt = sim_start + timedelta(hours=sched_hr, minutes=delay_mins)
-                        actual_str = actual_dt.strftime("%Y-%m-%d %H:%M:%S")
-
-                sched_dt = sim_start + timedelta(hours=sched_hr)
+                    offset_sec = round(float(np.clip(rng.normal(1.1, 1.4), -2.0, 5.0)) * 60)
+                proposed = scheduled + offset_sec
+                # A failed 06:00–06:15 gate requires a simulated recheck at 06:30.
+                failed = (vid, date_strs[day_idx]) in failed_gates and shift["start_hour"] == 6
+                retest = day_idx * 86400 + 23400 if failed else 0
+                actual, status, hold_cause = _dispatch_result(
+                    scheduled, proposed, m_iv, retest, cancelled)
+                release = _release_time(max(proposed, retest), m_iv)
+                delay_mins = round((actual - scheduled) / 60, 4) if actual is not None else None
+                recent = any(scheduled - 10800 <= end <= scheduled for _, end in m_iv)
                 rows.append(
                     {
                         "dispatch_id": f"DSP-{dispatch_counter:06d}",
@@ -640,12 +652,17 @@ def _build_dispatch_logs_df(
                         "depot_id": did,
                         "hardware_gen": v.hardware_gen,
                         "shift_name": shift["shift_name"],
-                        "scheduled_dispatch_at": sched_dt.strftime("%Y-%m-%d %H:%M:%S"),
-                        "actual_dispatch_at": actual_str,
+                        "scheduled_dispatch_at": stamp(scheduled),
+                        "proposed_dispatch_at": stamp(proposed),
+                        "retest_until": stamp(retest) if failed else "",
+                        "maintenance_hold": int(release > max(proposed, retest)),
+                        "available_at": stamp(release),
+                        "cancelled": int(cancelled),
+                        "actual_dispatch_at": stamp(actual) if actual is not None else "",
                         "dispatch_delay_mins": delay_mins,
                         "status": status,
-                        "delay_root_cause": root_cause,
-                        "post_maint_dispatch": int(recent_clear or borderline_shop),
+                        "delay_root_cause": hold_cause or cause,
+                        "post_maint_dispatch": int(recent),
                     }
                 )
                 dispatch_counter += 1
@@ -663,7 +680,7 @@ def generate_all_simulated_data(seed: int = RANDOM_SEED) -> Dict[str, pd.DataFra
     vehicles_df = _build_vehicles_df(rng, sim_start)
     wo_df, unsched_intervals, pm_intervals = _simulate_work_orders(rng, vehicles_df, sim_start)
     daily_df = _build_daily_status_df(rng, vehicles_df, unsched_intervals, pm_intervals, sim_start)
-    dispatch_df = _build_dispatch_logs_df(rng, vehicles_df, unsched_intervals, pm_intervals, sim_start)
+    dispatch_df = _build_dispatch_logs_df(rng, vehicles_df, unsched_intervals, pm_intervals, daily_df, sim_start)
 
     # Drop internal helper numeric columns before exporting work orders
     wo_export = wo_df.drop(columns=["start_hr", "end_hr"])

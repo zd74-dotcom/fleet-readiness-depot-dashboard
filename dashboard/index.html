@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Fleet Readiness &amp; Depot Performance Dashboard</title>
+  <title>Fleet readiness &amp; depot performance</title>
   <link rel="stylesheet" href="styles.css" />
   <script src="vendor/plotly.min.js"></script>
   <script src="data/dashboard_data.js"></script>
@@ -14,11 +14,11 @@
       <div class="brand">
         <div class="brand-badge">AV</div>
         <div>
-          <h1>Fleet Readiness &amp; Depot Performance Dashboard</h1>
+          <h1>Fleet readiness &amp; depot performance</h1>
           <p class="subtitle" id="header-subtitle">Autonomous Mobility Fleet Operations · Loading simulated dataset…</p>
         </div>
       </div>
-      <div class="topbar-controls">
+      <div class="topbar-controls" hidden>
         <label class="control-group">
           <span>Depot</span>
           <select id="global-depot-select" aria-label="Filter by depot">
@@ -40,18 +40,59 @@
       </div>
     </div>
     <nav class="tab-bar" role="tablist" aria-label="Dashboard Views">
-      <button class="tab-btn active" data-tab="overview" role="tab" aria-selected="true">Executive Fleet Overview</button>
-      <button class="tab-btn" data-tab="depots" role="tab" aria-selected="false">Depot Performance</button>
-      <button class="tab-btn" data-tab="maintenance" role="tab" aria-selected="false">MTTR &amp; Turnaround (TAT)</button>
-      <button class="tab-btn" data-tab="dispatch" role="tab" aria-selected="false">Downtime &amp; Dispatch</button>
-      <button class="tab-btn" data-tab="simulator" role="tab" aria-selected="false">Optimization &amp; What-If</button>
-      <button class="tab-btn tab-btn-real" data-tab="regulatory" role="tab" aria-selected="false">CA Regulatory Benchmark <span class="tab-badge-real">REAL DATA</span></button>
+      <button class="tab-btn active" data-tab="launch" role="tab" aria-selected="true">Austin expansion</button>
+      <button class="tab-btn" data-tab="overview" role="tab" aria-selected="false">Network</button>
+      <button class="tab-btn" data-tab="depots" role="tab" aria-selected="false">Depots</button>
+      <button class="tab-btn" data-tab="maintenance" role="tab" aria-selected="false">Maintenance</button>
+      <button class="tab-btn" data-tab="dispatch" role="tab" aria-selected="false">Dispatch</button>
+      <button class="tab-btn" data-tab="simulator" role="tab" aria-selected="false">What-if model</button>
+      <button class="tab-btn tab-btn-real" data-tab="regulatory" role="tab" aria-selected="false">California context <span class="tab-badge-real">REAL DATA</span></button>
     </nav>
   </header>
 
   <main class="container">
+    <section id="tab-launch" class="tab-panel active">
+      <div class="launch-heading">
+        <div><p id="launch-range" class="eyebrow"></p>
+          <h2 id="launch-title"></h2><p id="launch-summary"></p></div>
+        <span class="launch-pill" id="launch-result"></span>
+      </div>
+      <div id="launch-gates"></div>
+      <article class="card experiment">
+        <div class="card-header">
+          <div><h2>What changes when the fleet grows?</h2>
+            <p class="card-desc">30 paired replays per option · 30 days each · same shift demand within a fleet size</p></div>
+          <div class="segmented" id="launch-size" role="group" aria-label="Vehicles to model">
+            <button class="seg-btn" aria-pressed="false" data-size="25">25 AVs</button>
+            <button class="seg-btn" aria-pressed="false" data-size="35">35 AVs</button>
+            <button class="seg-btn active" aria-pressed="true" data-size="50">50 AVs</button>
+          </div>
+        </div>
+        <div class="experiment-grid">
+          <div>
+            <h3>On-time dispatch by option</h3>
+            <p class="card-desc">Mean and 10th–90th percentile across seeds</p>
+            <div id="launch-chart" role="img" aria-label="Scenario dispatch performance relative to the 90% launch threshold"></div>
+          </div>
+          <div aria-live="polite" id="launch-insight"></div>
+        </div>
+        <div class="table-wrap" role="region" tabindex="0" aria-label="Detailed scenario results">
+          <table class="data-table">
+            <thead><tr><th>Added capacity</th><th>Ready</th><th>MTTR</th><th>P90 repair</th><th>On time</th><th>Missed shifts</th><th>Cost / mo</th><th>Hours back</th><th>Cost / hour</th><th>Seeds passing</th></tr></thead>
+            <tbody id="launch-table"></tbody>
+          </table>
+        </div>
+        <details><summary>How the capacity and cost estimates work</summary><p id="launch-method"></p></details>
+      </article>
+      <div class="card"><h2>Release audit and scoring</h2>
+        <p id="launch-audit"></p><p id="launch-scores"></p>
+        <p><a href="../deliverables/Depot_Readiness_Scorecard_and_Model.xlsx">Download the workbook</a>
+        · <a href="https://github.com/zd74-dotcom/fleet-readiness-depot-dashboard/blob/main/playbooks/03_domicile_launch_fmea_aus01.md">Review the launch checklist</a></p>
+      </div>
+    </section>
+
     <!-- TAB 1: EXECUTIVE FLEET OVERVIEW -->
-    <section id="tab-overview" class="tab-panel active">
+    <section id="tab-overview" class="tab-panel">
       <div class="scope-banner" id="scope-banner"></div>
       <div class="kpi-grid" id="exec-kpi-grid"></div>
 
@@ -98,7 +139,7 @@
         <div class="card-header">
           <div>
             <h2>Depot Performance Scorecard (Click Headers to Sort)</h2>
-            <p class="card-desc">Weighted Composite Index (0–100) across Readiness (25%), MTTR (18%), On-Time Dispatch (18%), Utilization (15%), TAT (12%), Downtime (12%)</p>
+            <p class="card-desc">Peer scores use min–max comparisons among the six depots. The fixed score uses workbook targets. Peer weights cover Readiness (25%), MTTR (18%), On-Time Dispatch (18%), Utilization (15%), TAT (12%), Downtime (12%)</p>
           </div>
           <span class="pill pill-amber" id="depot-spread-pill">Spread —</span>
         </div>
@@ -116,7 +157,8 @@
                 <th data-sort="downtime_pct">Downtime %</th>
                 <th data-sort="ontime_dispatch_pct">On-Time %</th>
                 <th data-sort="pce_pct">PCE %</th>
-                <th data-sort="composite_score">Score</th>
+                <th data-sort="composite_score">Peer score</th>
+                <th data-sort="target_score">Fixed score</th>
                 <th>Tier</th>
               </tr>
             </thead>
@@ -255,7 +297,7 @@
         <div class="card-header">
           <div>
             <h2>Counterfactual Depot Optimization Simulator</h2>
-            <p class="card-desc">Reproduces the Python bootstrap optimization model live in-browser (35% physical work floor enforced on active diagnostics &amp; calibration)</p>
+            <p class="card-desc">Explore modeled changes over all 180 days (Assumed 35% minimum enforced on active diagnostics &amp; calibration)</p>
           </div>
           <div class="segmented" id="sim-scope-toggle">
             <button class="seg-btn active" data-scope="network">All 6 Depots</button>
@@ -266,7 +308,7 @@
         <div class="preset-bar" id="sim-presets">
           <button class="preset-btn" data-preset="baseline">Baseline (As-Is)</button>
           <button class="preset-btn" data-preset="conservative">Conservative</button>
-          <button class="preset-btn active" data-preset="base">Base (Recommended)</button>
+          <button class="preset-btn active" data-preset="base">Base assumption</button>
           <button class="preset-btn" data-preset="ambitious">Ambitious</button>
         </div>
 
@@ -423,7 +465,7 @@
   </main>
 
   <footer class="footer">
-    <p>Fleet Readiness &amp; Depot Performance Dashboard · Deterministic Simulated Autonomous Mobility Dataset (<code>seed=42</code>, 200 AVs, 6 Depots, 180 Days) · Built for offline interactive analytics</p>
+    <p>Fleet readiness &amp; depot performance · Deterministic Simulated Autonomous Mobility Dataset (<code>seed=42</code>, 200 AVs, 6 Depots, 180 Days) · Built for offline interactive analytics</p>
   </footer>
 
   <script src="app.js"></script>

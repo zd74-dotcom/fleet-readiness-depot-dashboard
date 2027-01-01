@@ -17,6 +17,7 @@ os.environ.setdefault("MPLCONFIGDIR", "/tmp/matplotlib")
 
 from src.analytics import run_analytics_and_export
 from src.charts import generate_all_charts
+from src.build_excel_scorecard import build_workbook
 from src.config import DASHBOARD_VENDOR_DIR, ensure_directories
 from src.database import build_sqlite_database
 from src.fetch_regulatory_data import ensure_regulatory_data
@@ -75,6 +76,7 @@ def main() -> None:
     payload = run_analytics_and_export()
     generate_all_charts(payload)
     generate_executive_report(payload)
+    build_workbook()
     _bundle_local_plotly_js()
     print_summary(payload)
 

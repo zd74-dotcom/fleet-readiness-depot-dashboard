@@ -178,3 +178,28 @@ SELECT
     ROUND(AVG(passenger_miles), 1) AS avg_month_passenger_miles
 FROM ca_cpuc_monthly_pkm
 GROUP BY entity;
+
+-- The original scheduled vehicle stays on the log even when it misses a shift.
+-- Half-open intervals permit departure exactly at clearance.
+DROP VIEW IF EXISTS v_release_conflicts;
+CREATE VIEW v_release_conflicts AS
+SELECT d.dispatch_id, d.vehicle_id, d.actual_dispatch_at,
+       w.work_order_id, w.opened_at, w.cleared_at
+FROM dispatch_logs d JOIN maintenance_work_orders w
+  ON d.vehicle_id = w.vehicle_id
+ AND d.actual_dispatch_at >= w.opened_at AND d.actual_dispatch_at < w.cleared_at;
+
+DROP VIEW IF EXISTS v_status_conflicts;
+CREATE VIEW v_status_conflicts AS
+SELECT * FROM dispatch_logs
+WHERE (status = 'Missed') <> (actual_dispatch_at IS NULL)
+   OR (dispatch_delay_mins IS NULL) <> (actual_dispatch_at IS NULL)
+   OR (cancelled = 1 OR available_at > datetime(scheduled_dispatch_at,'+30 minutes')) <> (status = 'Missed')
+   OR actual_dispatch_at <> available_at
+   OR actual_dispatch_at < retest_until
+   OR actual_dispatch_at < proposed_dispatch_at
+   OR (actual_dispatch_at IS NOT NULL AND
+       status <> CASE WHEN actual_dispatch_at <= datetime(scheduled_dispatch_at,'+5 minutes')
+           THEN 'On-Time' ELSE 'Late' END)
+   OR ABS(dispatch_delay_mins - (strftime('%s',actual_dispatch_at)
+              - strftime('%s',scheduled_dispatch_at)) / 60.0) > 0.0001;

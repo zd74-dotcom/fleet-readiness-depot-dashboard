@@ -1,165 +1,118 @@
-# Fleet Readiness & Depot Performance — Executive Analytics Report
+# Austin expansion decision
 
-> **Dataset Scope:** Simulated autonomous mobility fleet (**200 purpose-built AVs** across **6 depots**, **2026-06-01 → 2026-11-27**, 180 days / ~26 weeks). Includes **36,000** daily vehicle-state records, **7,067** 5-stage maintenance work orders, and **115,840** shift dispatch assignments.
-> **Data Integrity Guarantee:** Max 24-hour daily conservation error = `7.11e-15` hrs; max 5-stage work-order TAT conservation error = `3.55e-15` hrs.
+**Hold Austin at 25 vehicles.** I modeled 200 vehicles across 6 simulated depots. Austin met 1 of 3 launch criteria over the last 30 days. Readiness was **89.06%** against an 88% minimum, mean corrective repair time was **5.005 hours** against a 4.5-hour maximum and on-time dispatch was **84.11%** against a 90% minimum.
 
----
+**Analysis period** · 2026-10-29 to 2026-11-27 · 87 corrective jobs · 2,454 assigned shifts
 
-## 1. Headline Fleet KPIs vs. Operational Targets (Full 180-Day Window)
+| Launch criterion | Austin | Threshold | Result |
+|---|---:|---:|---|
+| Readiness | 89.06% | >= 88.0% | Meets |
+| Corrective MTTR | 5.005h | <= 4.5h | Misses |
+| On-time dispatch | 84.11% | >= 90.0% | Misses |
 
-| KPI | Network Actual | Target | Status | Operational Interpretation |
-|---|---:|---:|:---:|---|
-| **Vehicle Readiness Rate** | **89.52%** | ≥ 88.0% | ✅ On Target | Share of 24h vehicle-hours ready for commercial service (active + idle-ready) |
-| **Pre-Shift Readiness Gate** | **93.01%** | ≥ 92.0% | ✅ On Target | Vehicles passing automated 06:00 sensor/battery check |
-| **Mean Time to Repair (Corrective MTTR)** | **4.35 h** | ≤ 4.5 h | ✅ On Target | Median `3.73h` · P90 `7.72h` · Active-only `2.83h` |
-| **Fleet Utilization Rate** | **67.55%** | ≥ 68.0% | ⚠️ Below Target | Active autonomous hours ÷ 18h commercial operating window (`56.6%` of ready hours) |
-| **Maintenance Turnaround Time (TAT)** | **3.65 h** | ≤ 4.0 h | ✅ On Target | All work orders (Corrective + Scheduled PM) · **PCE: 70.8%** |
-| **Total Vehicle Downtime** | **25,774.6 h (2.98%)** | ≤ 4.5% | ✅ On Target | Unscheduled `2.19%` + Scheduled PM `0.79%` (`21.5h/AV/mo`) |
-| **On-Time Dispatch Rate** | **88.29%** | ≥ 94.0% | ⚠️ Below Target | Late `10.51%` · Missed `1.20%` · Mean delay `3.73` min |
+Readiness measures the fraction of 24-hour vehicle time available for service. Repair time includes queueing through clearance on corrective jobs opened in the window. Dispatch includes missed shifts in the denominator. The network team uses a 94% on-time target. Austin’s launch review uses 90%.
 
-![Fleet Readiness and Utilization Trends](figures/01_fleet_readiness_utilization_trends.png)
+## Where to intervene
 
----
+First, reconcile pre-shift checks and late releases. Then run a limited parts pilot, with the original release rules intact. The leading recorded reasons for Austin’s late or missed shifts are shown below. These reasons come from simulation rules. A live investigation would need timestamps and independent review.
 
-## 2. Depot-Level Performance Scorecard
+| Recorded reason | Late | Missed | Share of exceptions |
+|---|---:|---:|---:|
+| Pre-Trip Sensor Calibration Fail | 111 | 28 | 35.6% |
+| Charging Queue Delay | 74 | 19 | 23.9% |
+| Bay/Staging Congestion | 55 | 10 | 16.7% |
+| Late Return from Maintenance | 4 | 50 | 13.8% |
+| Software OTA Hold | 24 | 15 | 10.0% |
 
-Across the 6 depots, the **Composite Performance Index** spans **0.0** (`AUS-01`) to **92.7** (`FCS-01`), a **92.7-point spread**. Vehicle readiness spreads **3.97 percentage points** between `FCS-01` (91.79%) and `AUS-01` (87.82%) (Welch's *t* = `26.80`, *p* < 0.001).
+## Capacity experiment
 
-| Rank | Depot | Archetype | AVs | Readiness | MTTR (h) | Utilization | TAT (h) | Downtime % | On-Time Dispatch | PCE % | Score | Tier |
-|---:|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
-| 1 | **FCS-01** (Foster City, CA) | Benchmark HQ Hub | 35 | 91.79% | 2.56 | 67.38% | 2.25 | 1.41% | 94.08% | 82.1% | **92.7** | Leading |
-| 2 | **LAS-01** (Las Vegas, NV) | High-Throughput Commercial | 45 | 89.87% | 3.31 | 77.73% | 2.81 | 2.13% | 90.95% | 77.8% | **73.6** | Leading |
-| 3 | **SFO-01** (San Francisco, CA) | Dense Urban ODD | 40 | 89.36% | 4.21 | 71.07% | 3.62 | 3.12% | 88.78% | 74.3% | **49.7** | On Track |
-| 4 | **SEA-01** (Seattle, WA) | Wet-Weather ODD | 25 | 89.55% | 4.43 | 62.28% | 3.81 | 3.33% | 86.88% | 72.3% | **39.0** | Needs Action |
-| 5 | **LAS-02** (Henderson, NV) | Spares & Bay-Constrained | 30 | 87.98% | 5.46 | 61.34% | 4.65 | 4.28% | 83.05% | 59.5% | **9.3** | Needs Action |
-| 6 | **AUS-01** (Austin, TX) | Expansion Ramp-Up | 25 | 87.82% | 5.60 | 56.54% | 4.92 | 4.62% | 82.02% | 68.1% | **0.0** | Needs Action |
+At 50 vehicles, **technician + bay + stock** gives the highest mean on-time dispatch at **83.40%**. Its 10th to 90th percentile range across runs is 82.60% to 84.08%.
 
-![Depot Performance Scorecard](figures/02_depot_performance_scorecard.png)
+At this size, **stock** has the lowest estimated cost per recovered service hour, **$8.47**. It costs $4,500 per month for 531.2 hours of additional availability. A ±25% change in that input price moves the estimate to $6.35–$10.59 with demand fixed.
 
----
+To qualify, an option must meet all three thresholds together in at least 90% of the 30 replays. Select the lowest incremental monthly cost among qualifying options. A dash means no positive recovery.
 
-## 3. Maintenance Turnaround (TAT) & Non-Value-Added (NVA) Waste
+| Vehicles | Lowest-cost qualifying option |
+|---:|---|
+| 25 | None qualifies |
+| 35 | None qualifies |
+| 50 | None qualifies |
 
-**Process Cycle Efficiency (PCE) is 70.8%**, meaning **29.2%** of total maintenance turnaround time is spent waiting in **Intake/Bay Queues** or **Parts/Spares Hold** rather than active technician diagnostics, repair, or AV sensor calibration.
+### Mean outcomes across runs
 
-| Workflow Stage | Classification | Mean (h) | Median (h) | P90 (h) | Corrective Mean (h) | Share of TAT |
-|---|---|---:|---:|---:|---:|---:|
-| Intake & Bay Queue | NVA Wait | 0.715 | 0.466 | 1.597 | 0.962 | **19.6%** |
-| Diagnostics & Log Triage | Active Work | 0.594 | 0.401 | 1.282 | 0.770 | **16.3%** |
-| Parts & Spares Wait | NVA Wait | 0.351 | 0.000 | 1.011 | 0.556 | **9.6%** |
-| Active Repair / Swap | Active Work | 1.386 | 1.139 | 2.628 | 1.401 | **37.9%** |
-| AV Sensor Calib & QA | Active Work | 0.607 | 0.468 | 1.201 | 0.663 | **16.6%** |
+| AVs | Additional resources | Ready | MTTR h | P90 h | On time | Missed | $/mo | Hours back | $/hour | Passes |
+|---:|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 25 | current allocation | 88.33% | 5.59 | 11.37 | 83.23% | 144.5 | 0 | 0.0 | — | 0/30 |
+| 25 | stock | 88.86% | 4.75 | 8.96 | 83.70% | 133.0 | 4,500 | 68.3 | 65.85 | 0/30 |
+| 25 | bay | 88.61% | 5.21 | 10.04 | 83.48% | 137.7 | 6,000 | 38.4 | 156.15 | 0/30 |
+| 25 | bay + stock | 88.95% | 4.62 | 8.27 | 83.76% | 131.0 | 10,500 | 80.3 | 130.72 | 0/30 |
+| 25 | technician | 88.33% | 5.59 | 11.37 | 83.23% | 144.5 | 36,000 | 0.0 | — | 0/30 |
+| 25 | technician + stock | 88.86% | 4.75 | 8.96 | 83.70% | 133.0 | 40,500 | 68.3 | 592.65 | 0/30 |
+| 25 | technician + bay | 89.12% | 4.63 | 8.82 | 83.94% | 124.5 | 42,000 | 105.2 | 399.43 | 0/30 |
+| 25 | technician + bay + stock | 89.47% | 4.02 | 7.11 | 84.22% | 118.2 | 46,500 | 147.8 | 314.63 | 0/30 |
+| 35 | current allocation | 87.04% | 7.33 | 16.55 | 82.13% | 246.9 | 0 | 0.0 | — | 0/30 |
+| 35 | stock | 87.96% | 5.88 | 12.44 | 83.01% | 216.1 | 4,500 | 172.8 | 26.04 | 0/30 |
+| 35 | bay | 87.71% | 6.33 | 13.41 | 82.76% | 223.5 | 6,000 | 129.5 | 46.35 | 0/30 |
+| 35 | bay + stock | 88.17% | 5.57 | 10.99 | 83.16% | 209.6 | 10,500 | 211.6 | 49.63 | 0/30 |
+| 35 | technician | 87.04% | 7.33 | 16.55 | 82.13% | 246.9 | 36,000 | 0.0 | — | 0/30 |
+| 35 | technician + stock | 87.96% | 5.88 | 12.44 | 83.01% | 216.1 | 40,500 | 172.8 | 234.36 | 0/30 |
+| 35 | technician + bay | 88.73% | 5.13 | 10.30 | 83.68% | 187.9 | 42,000 | 324.3 | 129.49 | 0/30 |
+| 35 | technician + bay + stock | 89.17% | 4.39 | 8.15 | 84.07% | 175.4 | 46,500 | 404.6 | 114.93 | 0/30 |
+| 50 | current allocation | 83.54% | 12.62 | 28.02 | 78.80% | 530.6 | 0 | 0.0 | — | 0/30 |
+| 50 | stock | 85.51% | 9.27 | 20.07 | 80.61% | 433.0 | 4,500 | 531.2 | 8.47 | 0/30 |
+| 50 | bay | 85.34% | 9.62 | 20.77 | 80.45% | 440.5 | 6,000 | 492.1 | 12.19 | 0/30 |
+| 50 | bay + stock | 86.19% | 8.18 | 17.15 | 81.24% | 397.7 | 10,500 | 718.6 | 14.61 | 0/30 |
+| 50 | technician | 83.54% | 12.62 | 28.02 | 78.80% | 530.6 | 36,000 | 0.0 | — | 0/30 |
+| 50 | technician + stock | 85.51% | 9.27 | 20.07 | 80.61% | 433.0 | 40,500 | 531.2 | 76.24 | 0/30 |
+| 50 | technician + bay | 87.76% | 6.36 | 13.79 | 82.75% | 318.2 | 42,000 | 1,161.7 | 36.15 | 0/30 |
+| 50 | technician + bay + stock | 88.48% | 5.24 | 10.53 | 83.40% | 286.2 | 46,500 | 1,349.0 | 34.47 | 0/30 |
 
-![MTTR and TAT Stage Decomposition](figures/03_mttr_tat_stage_decomposition.png)
+### How to read the experiment
 
----
+1. Sample whole Austin vehicle histories with replacement from the last 30 days, using seeds 100–129. Every option at a given fleet size sees the same jobs, cancellations, charges and shifts for each seed. Demand grows in proportion to vehicles. Repeated vehicle histories preserve daily timing and can accentuate peaks.
+2. Replace recorded intake with 15 minutes plus a queue for 2 dedicated bays and 2 concurrent technicians. These are assumed allocations within the site's total staff and bays. Jobs hold a bay during parts waits and release the technician. One technician alone cannot expand capacity when every bay is occupied.
+3. Test an extra staffed position across shifts ($36,000/month), an extra bay ($6,000) and parts stocking ($4,500 for 60% shorter parts waits). These are illustrative monthly amounts. They exclude build-out, charging expansion, training and revenue.
+4. Compare each option with the same-size replay using current allocation. Count reductions in unioned maintenance time during 06:00–24:00. Divide monthly cost by mean hours recovered. These are potential service hours. No passenger demand or revenue is inferred. P90 is the mean of within-run corrective repair percentiles.
+5. Start the replay with empty queues. Count downtime within the 30-day period and follow jobs to clearance for repair time. The replay uses the original pre-shift recheck times and charging totals. Its baseline can differ from the original telemetry. Missing carry-in work and frozen non-maintenance delays limit extrapolation.
 
-## 4. Vehicle Downtime Pareto (AV Subsystems) & Hardware Generation
+## Release reconciliation
 
-| Subsystem | Type | Work Orders | Downtime (h) | Avg TAT (h) | P90 TAT (h) | Share % | Cumulative % |
-|---|---|---:|---:|---:|---:|---:|---:|
-| Scheduled Preventive Maintenance (PM) | Scheduled PM | 2,721 | 6,904.8 | 2.54 | 3.74 | 26.7% | 26.7% |
-| Sensor & Calibration (LiDAR/Camera/Radar) | Unscheduled Corrective | 1,139 | 5,590.4 | 4.91 | 8.05 | 21.6% | 48.4% |
-| HV Battery & Charging / Thermal | Unscheduled Corrective | 668 | 4,203.7 | 6.29 | 10.84 | 16.3% | 64.7% |
-| Chassis, Brakes & Tires | Unscheduled Corrective | 721 | 3,541.7 | 4.91 | 8.36 | 13.7% | 78.4% |
-| Compute & AV Stack Software | Unscheduled Corrective | 784 | 3,057.1 | 3.90 | 6.27 | 11.8% | 90.2% |
-| Doors, Cabin & Cleaning | Unscheduled Corrective | 653 | 1,401.0 | 2.15 | 3.55 | 5.4% | 95.7% |
-| Connectivity & Teleoperations | Unscheduled Corrective | 381 | 1,122.1 | 2.95 | 4.77 | 4.3% | 100.0% |
+Snapshot `c1ab0ca18bfc` · Seed 42 · 2026-06-01 to 2026-11-27 · 36,000 vehicle-days · 7,028 work orders.
 
-**Hardware Generation Comparison (`Gen-3.1` vs. `Gen-3.2`):** `Gen-3.2` delivers **90.03%** readiness vs. **89.10%** for `Gen-3.1`, with **0.32** vs. **0.43** faults per 1,000 revenue km and **3.90h** vs. **4.65h** corrective MTTR (difference `0.75h`, Welch's *t* = `9.34`, *p* = `1.61e-20`).
+Of **117,557** scheduled shifts, **112,746** departed and **4,811** were missed. Maintenance held 2,768 non-cancelled proposals, of which 2,491 missed the release window. The [SQL audit](../sql/release_audit.sql) found **0** departures in open work orders and **0** inconsistent statuses.
 
-![Subsystem Downtime Pareto](figures/04_downtime_pareto_subsystems.png)
+Scheduled vehicle and time are immutable. The model waits through the last blocking interval, including an assumed 06:30 retest after a failed morning check. A release exactly at clearance is permitted. A cancellation or delay beyond 30 minutes leaves the departure and observed delay empty. No replacement vehicle is assumed. Shift timing and daily service hours are separate models.
 
----
+## Six-depot comparison
 
-## 5. On-Time Dispatch Performance & Delay Root Causes
+| Depot | Ready | MTTR | On time | Peer score | Fixed score |
+|---|---:|---:|---:|---:|
+| FCS-01 | 91.79% | 2.561 h | 93.83% | 92.7 | 99.37 |
+| LAS-01 | 89.87% | 3.298 h | 90.49% | 74.8 | 96.49 |
+| SFO-01 | 89.40% | 4.161 h | 87.22% | 51.4 | 93.22 |
+| SEA-01 | 89.59% | 4.412 h | 85.45% | 41.0 | 87.15 |
+| LAS-02 | 88.11% | 5.425 h | 80.75% | 13.1 | 74.04 |
+| AUS-01 | 87.73% | 5.699 h | 79.30% | 0.0 | 64.34 |
 
-| Root Cause | Delayed / Missed Events | Late | Missed | Share % | Avg Delay (min) |
-|---|---:|---:|---:|---:|---:|
-| Late Return from Maintenance | 3,697 | 3,275 | 422 | **27.3%** | 24.2 |
-| Pre-Trip Sensor Calibration Fail | 3,317 | 2,983 | 334 | **24.5%** | 23.5 |
-| Charging Queue Delay | 3,050 | 2,773 | 277 | **22.5%** | 23.0 |
-| Bay/Staging Congestion | 1,972 | 1,776 | 196 | **14.5%** | 23.2 |
-| Software OTA Hold | 1,527 | 1,365 | 162 | **11.3%** | 23.3 |
+Readiness, MTTR, utilization, turnaround, downtime and on-time dispatch enter the peer score with weights of 25/18/15/12/12/18 percent. Min–max scaling makes a zero possible even when a depot has meaningful capacity. The workbook uses fixed targets with 25/20/15/10/10/20 percent weights. It awards 70 at the watch level and 100 at target, with linear interpolation clipped to 0–100. Neither composite decides a launch.
 
-![On-Time Dispatch and Root Causes](figures/05_ontime_dispatch_root_causes.png)
+## Weekly network control limits
 
----
+The individuals chart uses the weekly mean ± 2.66 times the mean absolute successive change. A signal here means a point outside the limits. The final week can be partial. These descriptive limits are separate from business targets.
 
-## 6. Counterfactual Depot Optimization Scenarios (300-Iter Bootstrap 95% CIs)
+| Metric | Center | Lower | Upper | Signals |
+|---|---:|---:|---:|---:|
+| Readiness (%) | 89.550 | 88.986 | 90.114 | 0 |
+| Corrective MTTR (h) | 4.325 | 3.770 | 4.880 | 1 |
 
-All scenarios apply non-overlapping multiplicative survival factors, cap active diagnostic/calibration reductions at a 35% physical work floor, and propagate downtime reductions directly into vehicle readiness and post-maintenance dispatch clearance.
+## Separate network what-if model
 
-| Scenario (Scope) | Projected Readiness | Readiness Lift (95% CI) | Corrective MTTR | On-Time Dispatch | Annualized Hrs Unlocked (95% CI) | Equiv. Ready AVs |
-|---|---:|---:|---:|---:|---:|---:|
-| Baseline (Network) | 89.52% | — | 4.35 h | 88.29% | — | — |
-| Conservative (Network) | 90.00% | +0.48 pp [0.44, 0.51] | 3.83 h (-11.9%) | 89.71% | 8,334 [7,785, 8,939] | +1.0 |
-| **Base — Recommended (Network)** | **90.42%** | **+0.89 pp [0.83, 0.96]** | **3.31 h (-23.8%)** | **90.96%** | **15,643 [14,621, 16,772]** | **+1.8** |
-| Ambitious (Network) | 90.81% | +1.28 pp [1.20, 1.37] | 2.87 h (-34.0%) | 92.13% | 22,457 [21,012, 24,065] | +2.6 |
-| Base — Lagging 3 Depots Only (`AUS-01, LAS-02, SEA-01`) | 90.04% | +0.52 pp [0.43, 0.61] | 3.70 h (-14.9%) | 89.79% | 9,103 [7,609, 10,605] | +1.0 |
+The full network starts at 89.54% readiness, 4.343 h corrective MTTR and 86.94% on time. Cutting intake and parts waits by 40%, diagnosis and calibration by 30%, fault frequency by 15% and staging failures by 38% yields 90.43%, 3.308 h and 89.59% respectively. The model applies a 0.90 response factor to reductions in corrective downtime, capped at 65% of maintenance-related failures. These assumptions require validation.
 
-![Optimization Scenarios Impact](figures/06_optimization_scenarios_impact.png)
+The [network model](../src/simulator_model.py) operates on aggregate hours and failures. Do not add its estimates to the Austin queue replay. Any annualized hours assume constant demand and operating conditions. The California comparison is separate from these simulated results.
 
----
+## Decision owner and follow-up
 
-## 7. Prioritized Operational Recommendations
+The depot manager reviews the [launch checklist](../playbooks/03_domicile_launch_fmea_aus01.md) after a 30-day pilot. Use a matched comparison of work type and shift. Review missed assignments, parts spending and repeat work weekly. Stop on any release conflict. Keep the fleet at its current size if a threshold fails or sign-off is missing.
 
-1. **Eliminate Spares & Bay Queuing at `LAS-02` and `AUS-01` (Immediate, 0–60 days):** Pre-position critical LiDAR/camera modules, HV thermal valves, and brake/tire kits using reorder points tuned to each depot's fault rate. Introduce a fast-track triage lane separating <2h cabin/sensor jobs from multi-hour bay repairs.
-2. **Automate Pre-Trip & Post-Repair Sensor Calibration at `SFO-01` and `SEA-01` (60–120 days):** Deploy standardized multi-sensor calibration rigs and automated wet-weather lens/enclosure diagnostics to cut `calibration_qa_hrs` and suppress Morning Peak sensor-fail dispatch delays.
-3. **Smart Charger Orchestration at `LAS-01` and `LAS-02` (30–90 days):** Shift non-urgent midday/overnight top-offs away from the 15:00–20:00 Evening Peak window using state-of-charge (SoC)-aware dispatch scheduling to protect on-time pull-outs without immediate capex for extra DC fast chargers.
-4. **Proactive Telemetry & Hardware Fleet Balancing:** Replicate `FCS-01`'s preventive checklist and diagnostic playbooks at ramp-up depots, and monitor `Gen-3.1` vs. `Gen-3.2` failure modes to target firmware/OTA fixes at high-frequency subsystems.
-
----
-
-## 8. Real-World California Regulatory Benchmark (CA CPUC & CA DMV — Zoox vs. Waymo)
-
-To anchor the simulated internal depot dashboard against real autonomous mobility filings, this project integrates two public California datasets under `data/external/` and SQLite views (`v_ca_dmv_zoox_vs_waymo`, `v_ca_cpuc_operator_summary`):
-- **CA CPUC Deployment Program (via Our World in Data):** `2022-03 to 2026-09` (**55 months**). Latest month `2026-09` reached **10.42M passenger-miles** (16.77M passenger-km), scaling **52.8×** since Sep 2023 *(first full unrestricted month; `102.1×` vs. partial Aug 2023; note `2025-06` MoM dip of `−32.7%` from `4.08M` to `2.74M mi`)*. *Scope: Deployment program only (Waymo + Cruise through Oct 2023; Waymo only after). Pilot operators like Zoox are excluded from CPUC Deployment totals.*
-- **CA DMV Annual Testing & Disengagement Filings (2021–2024):** Zoox grew drivered test mileage **+34.0% YoY** to **951,871 miles** in 2024 and scaled driverless public-road miles **+235.6% YoY** (`6 → 18` AVs, **37,804 mi**). *Note: Zoox's testing MPI dropped **`−84.2%`** YoY (`177,602 → 27,996 mi`, `n = 4 → 34` disengagements) as drivered volume and ODD complexity expanded.*
-
-| Year | Operator | Drivered Miles | Disengagements | MPI (mi) | Driverless Miles | Driverless AVs | Permit Scope |
-|---:|---|---:|---:|---:|---:|---:|---|
-| 2021 | **Waymo** | 2,325,188 | 292 | 7,963.0 | 0 | 0 | Testing (Drivered) |
-| 2021 | **Zoox** | 155,125 | 21 | 7,386.9 | 0 | 0 | Testing (Drivered) |
-| 2022 | **Waymo** | 1,822,236 | 161 | 11,318.2 | 51,639 | 317 | Testing (Drivered + Driverless) |
-| 2022 | **Zoox** | 554,807 | 31 | 17,897.0 | 0 | 0 | Testing (Drivered) |
-| 2023 | **Waymo** | 3,669,962 | 212 | 17,311.1 | 1,188,930 | 790 | Testing (Drivered + Driverless) |
-| 2023 | **Zoox** | 710,409 | 4 | 177,602.2 | 11,263 | 6 | Testing (Drivered + Driverless) |
-| 2024 | **Waymo** | 2,389,565 | 114 | 20,961.1 | 516,572 | 1,080 | Testing (excl. Commercial Deployment) |
-| 2024 | **Zoox** | 951,871 | 34 | 27,996.2 | 37,804 | 18 | Testing (Drivered + Driverless) |
-
-> **DMV Methodological Caveat:** CA DMV explicitly warns that raw Miles Per Disengagement (MPI) is NOT a direct safety leaderboard across operators. Companies operate in different Operational Design Domains (e.g., dense downtown SF vs. structured test routes), apply different internal safety-driver takeover thresholds, and exclude commercial Deployment miles from Testing Permit filings.
-
-![CA Regulatory Benchmark Zoox vs Waymo](figures/07_ca_regulatory_benchmark_zoox_waymo.png)
-
----
-
-## 9. Statistical Process Control (SPC), Methodological Caveats & Operational Control Plan
-
-### A. 26-Week XmR & `p-chart` Control Limits (Network Rollup)
-- **Readiness % (`XmR`):** `CL = 89.53%`, `MR-bar = 0.19%`, `LCL = 89.02%`, `UCL = 90.04%` (`0` out-of-control signals).
-- **Corrective MTTR (`XmR`):** `CL = 4.33 h`, `MR-bar = 0.17 h`, `LCL = 3.87 h`, `UCL = 4.79 h` (`1` high signal: `2026-06-15` at `4.87 h`).
-- **Downtime % (`XmR`):** `CL = 2.98%`, `MR-bar = 0.21%`, `LCL = 2.43%`, `UCL = 3.53%` (`0` signals).
-- **On-Time Dispatch % (`p-chart`, avg `n ≈ 4,455/wk`):** `p-bar = 88.29%`, `LCL = 86.84%`, `UCL = 89.74%` (`4` signals: `2026-08-10` `86.22%` low; `2026-10-26`, `2026-11-09`, `2026-11-16` high up to `90.20%`).
-
-### B. Analytical & Domain Caveats (Honest Disclosure)
-- **Target-Anchored RAG vs. `N=6` Min-Max:** Relative min-max assigns `AUS-01 = 0.0` despite `87.82%` 180d readiness and **`+3.31 pp` ramp-up recovery** (`86.03%` W1 → `89.34%` W26; `88.86%` last 30d). See [`deliverables/Depot_Readiness_Scorecard_and_Model.xlsx`](../deliverables/Depot_Readiness_Scorecard_and_Model.xlsx) for target-anchored 3-tier RAG (`AUS-01 = 68.6`, `YELLOW`).
-- **`Gen-3.1` vs. `Gen-3.2` Depot-Mix Confounding:** `58.9%` (`0.444 h`) of the raw `0.754 h` MTTR gap reflects depot assignment (`Gen-3.2` concentrated in `FCS-01`/`LAS-02`). Production evaluation should use depot-fixed-effects regression.
-- **Stylized Queue Parameters:** Simulated `bay_saturation_pct` (`5.3%–24.7%`) and Gamma `intake_queue_hrs` represent stylized depot queues rather than peak-hour M/M/c congestion.
-
-### C. Operational Control Plan & Safety-First Guardrails
-Full 11-row RACI matrix lives in Sheet 4 of the Excel Scorecard and the 4-part domicile playbook ([SOP-01](../playbooks/01_preshift_maintenance_release_sop.md) · [RCA-01](../playbooks/02_rca_5whys_fishbone_late_maintenance.md) · [FMEA-01](../playbooks/03_domicile_launch_fmea_aus01.md) · [SPEC-04](../playbooks/04_jira_cmms_intake_spec.md)):
-
-| KPI / Guardrail | Target | Yellow / Red Trigger | SPC Rule | Owner (R) / (A) | Escalation Playbook |
-| :--- | :---: | :---: | :--- | :--- | :--- |
-| **Vehicle Readiness %** | `≥ 88.0%` | `85–87.9%` / `< 85%` | XmR (Rule 1 & 2) | Shift Lead / Ops Mgr | Rebalance standby AVs; open `<2h` fast-track lane. |
-| **Corrective MTTR** | `≤ 4.5 h` | `4.51–5.5h` / `> 5.5h` | XmR + P90 Tail | Maint Lead / Svc Eng | 5-Whys on top 5 `>8h` WOs; audit spares kits. |
-| **Total Downtime %** | `≤ 4.5%` | `4.51–5.5%` / `> 5.5%` | XmR (Unsched + PM) | Ops Analyst / Ops Mgr | Audit PM overlap & subsystem Pareto. |
-| **On-Time Dispatch %** | `≥ 94.0%` | `88–93.9%` / `< 88%` | Variable-`n` `p-chart` | Dispatch Ctrl / Ops Mgr | Enforce SoC-aware Evening Peak charger queue. |
-| **Safety Escape Rate** | **`0.0%`** | Stop / `≥ 1` event | Zero-Tolerance Gate | QA Safety / VP Ops | **STOP-WORK**, stand down pod, freeze fast-track. |
-| **FTR Sensor Calib Pass** | `≥ 97.0%` | `94–96.9%` / `< 94%` | Weekly `p-chart` | Calib Lead / HW Lead | Freeze calib time cuts; verify rig soak floor (`35%`). |
-| **HV / LOTO Sign-Off** | **`100%`** | Audit / `< 100%` | Mandatory CMMS Lock | HV Safety / EHS Dir | Hard-block `Close WO` until dual-badge photo attached. |
-
----
-
-*Note: Depot telemetry, bay work orders, and dispatch logs (Sections 1–7, 9) are deterministically simulated (`seed=42`) to model internal autonomous mobility operations. California CPUC and CA DMV metrics (Section 8) are sourced from real public regulatory filings.*
+[Dashboard preview](figures/dashboard.png) · [Weekly trends](figures/01_fleet_readiness_utilization_trends.png) · [Dispatch causes](figures/05_ontime_dispatch_root_causes.png) · [Scenario comparison](figures/06_optimization_scenarios_impact.png)

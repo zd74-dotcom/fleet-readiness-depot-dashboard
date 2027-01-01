@@ -20,7 +20,13 @@ from typing import Dict, List
 import numpy as np
 import pandas as pd
 
-from src.config import LAGGING_DEPOT_IDS, OPTIMIZATION_SCENARIOS, RANDOM_SEED, SIM_DAYS
+from src.config import (
+    LAGGING_DEPOT_IDS,
+    OPERATING_WINDOW_HRS,
+    OPTIMIZATION_SCENARIOS,
+    RANDOM_SEED,
+    SIM_DAYS,
+)
 
 
 # Physical minimum fraction retained for active work stages

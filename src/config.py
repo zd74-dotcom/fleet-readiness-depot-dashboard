@@ -305,7 +305,7 @@ SHIFTS = [
     {"shift_name": "Morning Peak (06-10)", "start_hour": 6, "end_hour": 10, "demand_mult": 1.18, "dispatch_prob": 0.88},
     {"shift_name": "Midday (10-15)", "start_hour": 10, "end_hour": 15, "demand_mult": 0.92, "dispatch_prob": 0.80},
     {"shift_name": "Evening Peak (15-20)", "start_hour": 15, "end_hour": 20, "demand_mult": 1.28, "dispatch_prob": 0.90},
-    {"shift_name": "Late Night (20-01)", "start_hour": 20, "end_hour": 24, "demand_mult": 0.84, "dispatch_prob": 0.62},
+    {"shift_name": "Late Night (20-24)", "start_hour": 20, "end_hour": 24, "demand_mult": 0.84, "dispatch_prob": 0.62},
 ]
 
 DELAY_ROOT_CAUSES = [
@@ -333,7 +333,7 @@ OPTIMIZATION_SCENARIOS = {
         "dispatch_staging_reduction": 0.20,
     },
     "base": {
-        "label": "Base (Recommended)",
+        "label": "Base assumption",
         "parts_intake_reduction": 0.40,
         "calibration_diag_reduction": 0.30,
         "fault_freq_reduction": 0.15,

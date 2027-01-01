@@ -103,11 +103,15 @@ def build_sqlite_database(
 
         views_sql = views_sql_path.read_text(encoding="utf-8")
         conn.executescript(views_sql)
+        for view in ("v_release_conflicts", "v_status_conflicts"):
+            conflict = conn.execute(f"SELECT dispatch_id FROM {view} LIMIT 1").fetchone()
+            if conflict:
+                raise ValueError(f"{view} failed for {conflict[0]}")
         conn.commit()
     finally:
         conn.close()
 
-    print(f"[sqlite] Built warehouse and 7 KPI/regulatory views at {db_path}")
+    print(f"[sqlite] Built warehouse and release, KPI and regulatory views at {db_path}")
     return db_path
 
 

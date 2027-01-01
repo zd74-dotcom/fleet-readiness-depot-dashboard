@@ -45,7 +45,8 @@
   };
 
   const state = {
-    activeTab: "overview",
+    activeTab: "launch",
+    launchSize: 50,
     depot: "ALL",
     windowKey: "full_180d",
     trendMode: "focus",
@@ -92,6 +93,15 @@
 
   // ---------- Populate global controls ----------
   function initControls() {
+    const sizeButtons = document.querySelectorAll("#launch-size button");
+    sizeButtons.forEach(btn => btn.addEventListener("click", () => {
+      state.launchSize = Number(btn.dataset.size);
+      sizeButtons.forEach(peer => {
+        peer.classList.toggle("active", peer === btn);
+        peer.setAttribute("aria-pressed", String(peer === btn));
+      });
+      renderLaunch();
+    }));
     const depotSel = document.getElementById("global-depot-select");
     DATA.depots_meta.forEach((d) => {
       const opt = document.createElement("option");
@@ -111,7 +121,7 @@
     });
 
     document.getElementById("header-subtitle").textContent =
-      `${DATA.meta.subtitle} · ${DATA.meta.date_min} to ${DATA.meta.date_max}`;
+      `Simulation · ${DATA.meta.vehicle_count} vehicles · ${DATA.meta.depot_count} depots · ${DATA.meta.sim_days} days`;
     document.getElementById("pill-fleet").textContent =
       `${DATA.meta.vehicle_count} AVs · ${DATA.meta.depot_count} Depots`;
     document.getElementById("pill-integrity").textContent =
@@ -272,7 +282,7 @@
         badge: `Tgt ≥ ${t.readiness_rate_pct}%`,
       },
       {
-        label: "Corrective MTTR",
+        label: "Corrective repair time",
         val: `${k.corrective_mttr_hrs.toFixed(2)} h`,
         sub: `P50 ${k.corrective_mttr_p50_hrs.toFixed(2)}h · P90 ${k.corrective_mttr_p90_hrs.toFixed(1)}h`,
         ok: k.corrective_mttr_hrs <= t.corrective_mttr_hrs,
@@ -315,7 +325,7 @@
             badge: `Score Δ ${k.depot_score_spread}`,
           }
         : {
-            label: "Depot Composite Score",
+            label: "Peer Score",
             val: `${k.composite_score.toFixed(1)}`,
             sub: `Rank #${k.rank} of ${DATA.meta.depot_count} (${k.tier})`,
             ok: k.composite_score >= 65,
@@ -493,7 +503,7 @@
       </table>
       <div class="hw-callout">
         <strong>Statistical Significance (Full 180 Days):</strong><br/>
-        • <strong>Gen-3.1 vs. Gen-3.2 Corrective MTTR:</strong> Δ = <code>+${tt.diff_hrs.toFixed(2)} h</code> (Welch's <em>t</em> = ${tt.t_stat.toFixed(2)}, <em>p</em> = ${tt.p_value.toExponential(2)}).<br/>
+        • <strong>Gen-3.1 vs. Gen-3.2 Corrective repair time:</strong> Δ = <code>+${tt.diff_hrs.toFixed(2)} h</code> (Welch's <em>t</em> = ${tt.t_stat.toFixed(2)}, <em>p</em> = ${tt.p_value.toExponential(2)}).<br/>
         • <strong>Best vs. Worst Depot Readiness:</strong> <code>${bv.best_depot}</code> (${bv.best_pct.toFixed(2)}%) vs. <code>${bv.worst_depot}</code> (${bv.worst_pct.toFixed(2)}%) — spread <strong>${bv.spread_pp.toFixed(2)} pp</strong> (Welch's <em>t</em> = ${bv.t_stat.toFixed(2)}, <em>p</em> &lt; 0.001).
       </div>
     `;
@@ -505,7 +515,7 @@
     const win = getWindowObj();
     const depots = win.depot_scorecard;
     document.getElementById("depot-spread-pill").textContent =
-      `Composite Spread: ${win.network.kpis.depot_score_spread.toFixed(1)} pts`;
+      `Peer score spread ${win.network.kpis.depot_score_spread.toFixed(1)} pts`;
 
     // Normalized Depot KPI Heatmap
     const normKeys = ["Readiness", "MTTR", "Utilization", "TAT", "Low Downtime", "On-Time Dispatch"];
@@ -676,6 +686,7 @@
             <td>${fmtPct(d.ontime_dispatch_pct)}</td>
             <td>${fmtPct(d.pce_pct, 1)}</td>
             <td><strong>${d.composite_score.toFixed(1)}</strong></td>
+            <td>${d.target_score.toFixed(2)}</td>
             <td><span class="tier-pill ${tierCls}">${d.tier}</span></td>
           </tr>`;
       })
@@ -743,7 +754,7 @@
       <div class="insp-item"><div class="insp-k">Total Stage Hours</div><div class="insp-v">${fmtNum(selStage.total_hrs, 0)} h</div></div>
     `;
 
-    // Stacked Corrective MTTR by depot
+    // Stacked Corrective repair time by depot
     const depots = win.depot_scorecard;
     const depotIds = depots.map((d) => d.depot_id);
     const stageMeta = [
@@ -1060,7 +1071,7 @@
         <div class="kpi-sub"><span>Base: ${res.readinessBase.toFixed(2)}%</span><span class="${rBadge}">${fmtSigned(rDelta, " pp")}</span></div>
       </div>
       <div class="kpi-card">
-        <div class="kpi-label">Projected Corrective MTTR</div>
+        <div class="kpi-label">Projected Corrective repair time</div>
         <div class="kpi-value">${res.mttrNew.toFixed(2)} h</div>
         <div class="kpi-sub"><span>Base: ${res.mttrBase.toFixed(2)} h</span><span class="${mBadge}">${fmtSigned(mDelta, " h")}</span></div>
       </div>
@@ -1324,8 +1335,66 @@
     );
   }
 
+  function renderLaunch() {
+    const launch = DATA.launch, size = state.launchSize, audit = DATA.release_audit;
+    const period = DATA.windows.last_30d;
+    const text = (id, value) => { document.getElementById(id).textContent = value; };
+    const money = v => "$" + fmtNum(v);
+    const rows = launch.scenarios.filter(r => r.vehicles === size);
+    const passing = launch.gates.filter(g => g.passes).length;
+    const hold = passing !== launch.gates.length;
+    text("launch-range", `AUS-01   /   Last 30 days   ·   ${period.date_min} – ${period.date_max}`);
+    text("launch-title", hold ? "Hold Austin at 25 vehicles" : "Review Austin’s next expansion step");
+    const gaps = launch.gates.filter(g => !g.passes).map(g => g.unit === "h" ? "repair time" : g.label.toLowerCase());
+    text("launch-summary", hold ? `Resolve the gaps in ${gaps.join(" and ")} before moving to 35 or 50 vehicles.` :
+      "Verify operational sign-off before authorizing the next step.");
+    text("launch-result", `${passing} of ${launch.gates.length} criteria met`);
+    document.getElementById("launch-gates").innerHTML = launch.gates.map(g => {
+      const hours = g.unit === "h", diff = Math.abs(g.value - g.threshold);
+      const direction = g.value >= g.threshold ? "above" : "below";
+      return `<article class="launch-gate ${g.passes ? "pass" : "miss"}">
+        <div><span>${g.unit === "h" ? "Mean corrective repair time" : g.label}</span><strong>${g.passes ? "Meets" : "Misses"}</strong></div>
+        <b>${g.value.toFixed(hours ? 3 : 2)}${hours ? " h" : "%"}</b>
+        <p>Target ${g.operator === ">=" ? "≥" : "≤"} ${g.threshold}${g.unit} · ${diff.toFixed(hours ? 3 : 2)} ${hours ? "h" : "pp"} ${direction}</p>
+      </article>`;
+    }).join("");
+    const labels = rows.map(r => r.scenario.replace("current allocation","Current").replace("technician","Tech").replace("bay","Bay").replace("stock","Parts"));
+    const val = rows.map(r => r.ontime_dispatch_pct);
+    const axisMin = Math.floor(Math.min(...rows.map(r => r.dispatch_p10))) - 1;
+    Plotly.react("launch-chart", [{
+      x: val, y: labels, type: "scatter", mode: "markers", marker: {color: "#087e78", size: 9},
+      error_x: {type:"data", symmetric:false, array: rows.map(r => r.dispatch_p90-r.ontime_dispatch_pct),
+        arrayminus:rows.map(r => r.ontime_dispatch_pct-r.dispatch_p10), color:"#58b7ac", thickness:2, width:4},
+      hovertemplate:"%{y}<br>%{x:.2f}% on time<extra></extra>"
+    }], {
+      ...BASE_LAYOUT, height:283, margin:{l:120,r:14,t:24,b:26},
+      xaxis:{ticksuffix:"%", range:[axisMin,Math.max(91, Math.ceil(Math.max(...val))+1)], gridcolor:"#e1e9ee",fixedrange:true},
+      yaxis:{autorange:"reversed", fixedrange:true, tickfont:{size:11},automargin:true},
+      shapes:[{type:"line",xref:"x",x0:90,x1:90,yref:"paper",y0:0,y1:1,line:{color:"#bc531b",dash:"dot",width:2}}],
+      annotations:[{xref:"x",x:90,xanchor:"right",yref:"paper",y:1.10,text:"90% gate",showarrow:false,font:{color:"#9c4717",size:11}}]
+    }, PLOT_CFG);
+    const best = rows.reduce((a,b) => a.ontime_dispatch_pct >= b.ontime_dispatch_pct ? a : b);
+    const cheap = rows.filter(r => r.usd_per_hour !== null).sort((a,b) => a.usd_per_hour - b.usd_per_hour)[0];
+    const winner = launch.least_cost[size];
+    const describe = r => r.scenario.replace("technician", "extra staffing").replace("bay", "a dedicated bay").replace("stock", "additional parts").replaceAll(" + ", ", ");
+    document.getElementById("launch-insight").innerHTML = `<span class="eyebrow">${size} vehicles · scenario results</span>
+      <h3>${winner ? "Lowest qualifying cost · " + winner : "No option clears all three criteria reliably"}</h3>
+      <p>The best mean dispatch rate is <strong>${best.ontime_dispatch_pct.toFixed(2)}%</strong> with ${describe(best)}. A plan must pass all three criteria in at least ${Math.ceil(.9 * launch.seed_count)} of ${launch.seed_count} replays.</p>
+      ${cheap ? `<p>Lowest cost per recovered hour · <strong>${describe(cheap)} at $${cheap.usd_per_hour.toFixed(2)}</strong>. These are available service hours. Demand and revenue could be lower.</p>` : ""}`;
+    document.getElementById("launch-table").innerHTML = rows.map((r,i) => `<tr><td>${labels[i]}</td>
+      <td>${r.readiness_rate_pct.toFixed(2)}%</td><td>${r.corrective_mttr_hrs.toFixed(2)} h</td><td>${r.p90_repair_hrs.toFixed(2)} h</td>
+      <td>${r.ontime_dispatch_pct.toFixed(2)}%</td><td>${r.missed.toFixed(1)}</td><td>${money(r.monthly_usd)}</td>
+      <td>${fmtNum(r.recovered_hours,1)}</td><td>${r.usd_per_hour === null ? "—" : "$" + r.usd_per_hour.toFixed(2)}</td>
+      <td>${r.passing_seeds} / ${launch.seed_count}</td></tr>`).join("");
+    text("launch-method", `The replay samples full vehicle histories, replaces intake waits with a ${launch.intake_hours * 60}-minute check and queues work for ${launch.base_bays} dedicated bays and ${launch.base_techs} simultaneous technicians. Monthly assumptions are ${money(launch.costs.bay)} per additional bay, ${money(launch.costs.technician)} per additional staffed position across shifts and ${money(launch.costs.stock)} to cut parts waits by ${launch.stock_reduction * 100}%. Hours back measure less maintenance during 06:00–24:00 versus the current allocation at this size. A dash means no positive recovery. The replay has its own baseline. The three cards above use the original simulation.`);
+    text("launch-audit", `Across ${fmtNum(DATA.meta.dispatch_log_count)} scheduled shifts in 180 days, ${fmtNum(audit.missed)} were missed and ${fmtNum(audit.conflicts)} departures occurred during maintenance. Dispatch has a five-minute grace period. Network target ${DATA.targets.ontime_dispatch_pct}% · Austin launch minimum 90%.`);
+    text("launch-scores", `Austin over 180 days · ${launch.peer_score.toFixed(1)} / 100 relative to peers and ${launch.fixed_score.toFixed(2)} / 100 against fixed workbook targets. Only the three 30-day criteria govern expansion.`);
+  }
+
   function renderAllActive() {
-    if (state.activeTab === "overview") renderOverview();
+    document.querySelector(".topbar-controls").hidden = ["launch", "regulatory", "simulator"].includes(state.activeTab);
+    if (state.activeTab === "launch") renderLaunch();
+    else if (state.activeTab === "overview") renderOverview();
     else if (state.activeTab === "depots") renderDepots();
     else if (state.activeTab === "maintenance") renderMaintenance();
     else if (state.activeTab === "dispatch") renderDispatch();
@@ -1335,5 +1404,5 @@
 
   // Boot
   initControls();
-  renderOverview();
+  renderAllActive();
 })();

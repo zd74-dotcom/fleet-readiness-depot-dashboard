@@ -8,3 +8,5 @@ data/processed/*.sqlite3
 venv/
 .venv/
 *.egg-info/
+
+node_modules/

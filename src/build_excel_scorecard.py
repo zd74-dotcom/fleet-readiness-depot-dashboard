@@ -366,7 +366,10 @@ def _build_sheet1_scorecard(data: dict) -> str:
     merges = ["A1:N1", "A2:N2", "A3:N3", "A8:N8", "A18:N18"]
 
     rows.append(_row_xml(1, [_cell_str(1, 1, "AUTONOMOUS FLEET READINESS — DEPOT KPI SCORECARD (180D)", 1)] + [_cell_empty(c, 1, 1) for c in range(2, 15)], 28))
-    rows.append(_row_xml(2, [_cell_str(1, 2, "Simulated telemetry (seed=42, 200 AVs, 6 depots, 2026-06-01 to 2026-11-27). Target-anchored RAG replaces N=6 min-max scoring so AUS-01 (87.82% 180d / 88.86% last-30d) is graded vs. SLA targets, not forced to 0.0.", 2)] + [_cell_empty(c, 2, 2) for c in range(2, 15)], 26))
+    m, launch = data["meta"], data["launch"]
+    caption = (f"Simulated · {m['snapshot']} · {m['vehicle_count']} vehicles across {m['depot_count']} depots · "
+               f"{m['date_min']} to {m['date_max']} · Fixed targets govern this score. Peer rankings appear separately in the dashboard.")
+    rows.append(_row_xml(2, [_cell_str(1, 2, caption, 2)] + [_cell_empty(c, 2, 2) for c in range(2, 15)], 26))
 
     # Row 3-6: SLA Threshold Reference Table
     rows.append(_row_xml(3, [_cell_str(1, 3, "1. SLA Threshold Reference (Blue cells editable — drives conditional formatting & Target-Anchored Score formulas)", 3)] + [_cell_empty(c, 3, 3) for c in range(2, 15)], 20))
@@ -389,7 +392,7 @@ def _build_sheet1_scorecard(data: dict) -> str:
     merges.append("K6:N6")
 
     rows.append(_row_xml(5, [
-        _cell_str(1, 5, "Green (SLA Target)", 7),
+        _cell_str(1, 5, "Target", 7),
         _cell_str(2, 5, "See metric", 31),
         _cell_num(3, 5, 0.88, 18),
         _cell_num(4, 5, 0.92, 18),
@@ -398,12 +401,12 @@ def _build_sheet1_scorecard(data: dict) -> str:
         _cell_num(7, 5, 4.00, 19),
         _cell_num(8, 5, 0.045, 18),
         _cell_num(9, 5, 0.94, 18),
-        _cell_str(10, 5, "Weights Sum = 100%", 31),
-        _cell_str(11, 5, "25% Readiness | 20% MTTR | 15% Util | 10% TAT | 10% DT | 20% OTD", 5),
+        _cell_str(10, 5, "100%", 31),
+        _cell_str(11, 5, "25% / 20% / 15% / 10% / 10% / 20%", 5),
         _cell_empty(12, 5, 5), _cell_empty(13, 5, 5), _cell_empty(14, 5, 5),
     ], 20))
     rows.append(_row_xml(6, [
-        _cell_str(1, 6, "Yellow (Watch Band)", 7),
+        _cell_str(1, 6, "Watch", 7),
         _cell_str(2, 6, "Warning", 32),
         _cell_num(3, 6, 0.85, 18),
         _cell_num(4, 6, 0.88, 18),
@@ -412,8 +415,8 @@ def _build_sheet1_scorecard(data: dict) -> str:
         _cell_num(7, 6, 4.80, 19),
         _cell_num(8, 6, 0.055, 18),
         _cell_num(9, 6, 0.88, 18),
-        _cell_str(10, 6, "24h Conservation", 32),
-        _cell_str(11, 6, "Downtime <= 4.5% is algebraically aligned with Readiness >= 88% + Charging 7.5%", 6),
+        _cell_str(10, 6, "24 h", 32),
+        _cell_str(11, 6, "Ready + charging + downtime = 100%", 6),
         _cell_empty(12, 6, 6), _cell_empty(13, 6, 6), _cell_empty(14, 6, 6),
     ], 20))
     rows.append(_row_xml(7, [], 8))
@@ -484,13 +487,13 @@ def _build_sheet1_scorecard(data: dict) -> str:
             _cell_num(10, r, dt, s_pct),
             _cell_num(11, r, otd, s_pct),
             _cell_num(12, r, pce, s_pct),
-            _cell_formula_num(13, r, score_formula, round(score_cached, 2), s_one),
+            _cell_formula_num(13, r, f"ROUND({score_formula},2)", round(score_cached + 1e-9, 2), s_dec),
             _cell_formula_str(14, r, rag_formula, rag_cached, s_ctr),
         ], 20))
 
-    # Row 16: Network Rollup (AV-weighted where appropriate)
+    # Use original aggregates for the network. WO and shift denominators vary by depot.
     net_rdy = net["readiness_rate_pct"] / 100.0
-    net_rdy30 = sum(last30_map[d["depot_id"]]["readiness_rate_pct"] * d["vehicle_count"] for d in depots) / sum(d["vehicle_count"] for d in depots) / 100.0
+    net_rdy30 = data["windows"]["last_30d"]["network"]["kpis"]["readiness_rate_pct"] / 100.0
     net_pre = net["pre_shift_ready_pct"] / 100.0
     net_mttr = net["corrective_mttr_hrs"]
     net_util = net["fleet_utilization_pct"] / 100.0
@@ -518,25 +521,30 @@ def _build_sheet1_scorecard(data: dict) -> str:
     net_rag_f = 'IF(AND(M16>=85,J16<=$H$5,D16>=$C$5,K16>=0.90,G16<=$E$5),"GREEN",IF(AND(M16>=65,J16<=$H$6,D16>=$C$6),"YELLOW","RED"))'
     rows.append(_row_xml(16, [
         _cell_str(1, 16, "NETWORK", 8),
-        _cell_str(2, 16, "AV-Weighted Rollup (200 AVs)", 8),
-        _cell_formula_num(3, 16, "SUM(C10:C15)", 200, 17),
-        _cell_formula_num(4, 16, "SUMPRODUCT(C10:C15,D10:D15)/SUM(C10:C15)", net_rdy, 27),
-        _cell_formula_num(5, 16, "SUMPRODUCT(C10:C15,E10:E15)/SUM(C10:C15)", net_rdy30, 27),
-        _cell_formula_num(6, 16, "SUMPRODUCT(C10:C15,F10:F15)/SUM(C10:C15)", net_pre, 27),
-        _cell_formula_num(7, 16, "SUMPRODUCT(C10:C15,G10:G15)/SUM(C10:C15)", net_mttr, 14),
-        _cell_formula_num(8, 16, "SUMPRODUCT(C10:C15,H10:H15)/SUM(C10:C15)", net_util, 27),
-        _cell_formula_num(9, 16, "SUMPRODUCT(C10:C15,I10:I15)/SUM(C10:C15)", net_tat, 14),
-        _cell_formula_num(10, 16, "SUMPRODUCT(C10:C15,J10:J15)/SUM(C10:C15)", net_dt, 27),
-        _cell_formula_num(11, 16, "SUMPRODUCT(C10:C15,K10:K15)/SUM(C10:C15)", net_otd, 27),
-        _cell_formula_num(12, 16, "SUMPRODUCT(C10:C15,L10:L15)/SUM(C10:C15)", net_pce, 27),
-        _cell_formula_num(13, 16, net_score_f, round(net_score, 2), 30),
+        _cell_str(2, 16, "All records · original weights", 8),
+        _cell_formula_num(3, 16, "SUM(C10:C15)", m["vehicle_count"], 17),
+        _cell_num(4, 16, net_rdy, 27),
+        _cell_num(5, 16, net_rdy30, 27),
+        _cell_num(6, 16, net_pre, 27),
+        _cell_formula_num(7, 16, "ROUND(WhatIf_Scenario_Model!E23,3)", net_mttr, 14),
+        _cell_num(8, 16, net_util, 27),
+        _cell_num(9, 16, net_tat, 14),
+        _cell_num(10, 16, net_dt, 27),
+        _cell_formula_num(11, 16, "ROUND(WhatIf_Scenario_Model!G23,4)", net_otd, 27),
+        _cell_num(12, 16, net_pce, 27),
+        _cell_formula_num(13, 16, f"ROUND({net_score_f},2)", round(net_score + 1e-9, 2), 14),
         _cell_formula_str(14, 16, net_rag_f, net_rag, 33),
     ], 22))
     rows.append(_row_xml(17, [], 10))
-    rows.append(_row_xml(18, [_cell_str(1, 18, "Notes: (1) Network row uses AV-weighted SUMPRODUCT for instant Excel/Sheets compatibility (exact WO/dispatch-weighted MTTR=4.35h, OTD=88.29%). (2) AUS-01 improved from 87.82% (180d) to 88.86% (last 30d), crossing above the 88.0% readiness SLA.", 40)] + [_cell_empty(c, 18, 40) for c in range(2, 15)], 28))
+    rdy, repair, dispatch = launch["gates"]
+    note = (f"Austin · {launch['decision']} · Last 30 days · Readiness {rdy['value']:.2f}% (≥88%) · "
+            f"Corrective MTTR {repair['value']:.3f} h (≤4.5 h) · On time {dispatch['value']:.2f}% (≥90%) · "
+            f"180-day peer score {launch['peer_score']:.1f}/100. The network row uses original event totals.")
+    rows.append(_row_xml(18, [_cell_str(1, 18, note, 40)] + [_cell_empty(c, 18, 40) for c in range(2, 15)], 32))
 
     cfs = [
-        _cf_higher_better("D10:F16", "$C$5", "$C$6", 1),
+        _cf_higher_better("D10:E16", "$C$5", "$C$6", 1),
+        _cf_higher_better("F10:F16", "$D$5", "$D$6", 22),
         _cf_lower_better("G10:G16", "$E$5", "$E$6", 4),
         _cf_higher_better("H10:H16", "$F$5", "$F$6", 7),
         _cf_lower_better("I10:I16", "$G$5", "$G$6", 10),
@@ -544,7 +552,7 @@ def _build_sheet1_scorecard(data: dict) -> str:
         _cf_higher_better("K10:K16", "$I$5", "$I$6", 16),
         _cf_rag_text("N10:N16", 19),
     ]
-    widths = [12.0, 24.0, 6.5, 13.0, 13.0, 12.0, 10.0, 11.0, 9.5, 11.5, 10.5, 10.0, 15.0, 12.0]
+    widths = [14.0, 26.0, 12.0, 13.0, 13.0, 12.0, 10.0, 11.0, 9.5, 11.5, 10.5, 10.0, 15.0, 12.0]
     return _sheet_xml(rows, widths, merges=merges, freeze_row=9, freeze_col=1, cond_formats=cfs, tab_selected=True)
 
 
@@ -597,10 +605,10 @@ def _build_sheet2_simulator(data: dict) -> str:
     rows: list[str] = []
     merges = ["A1:J1", "A2:J2", "A3:J3", "A11:J11", "A15:J15", "A24:J24"]
 
-    rows.append(_row_xml(1, [_cell_str(1, 1, "WHAT-IF DEPOT OPTIMIZATION SIMULATOR (EXACT PYTHON PARITY)", 1)] + [_cell_empty(c, 1, 1) for c in range(2, 11)], 28))
-    rows.append(_row_xml(2, [_cell_str(1, 2, "Edit the blue cells (rows 5–9) to test operational scenarios. Formulas implement the exact multiplicative survival logic and 35% calibration/diagnostics safety floor from src/simulator_model.py.", 2)] + [_cell_empty(c, 2, 2) for c in range(2, 11)], 24))
+    rows.append(_row_xml(1, [_cell_str(1, 1, "WHAT-IF DEPOT OPTIMIZATION SIMULATOR", 1)] + [_cell_empty(c, 1, 1) for c in range(2, 11)], 28))
+    rows.append(_row_xml(2, [_cell_str(1, 2, "Edit the blue inputs to test a scenario. The model retains at least 35% of diagnostic and calibration time. This is an assumption for the exercise.", 2)] + [_cell_empty(c, 2, 2) for c in range(2, 11)], 28))
 
-    rows.append(_row_xml(3, [_cell_str(1, 3, "1. Editable Lever Inputs (Defaults = Base Recommended Scenario)", 3)] + [_cell_empty(c, 3, 3) for c in range(2, 11)], 20))
+    rows.append(_row_xml(3, [_cell_str(1, 3, "1. Editable Lever Inputs (Defaults = Base Scenario)", 3)] + [_cell_empty(c, 3, 3) for c in range(2, 11)], 20))
     rows.append(_row_xml(4, [
         _cell_str(1, 4, "Lever / Parameter", 39),
         _cell_str(2, 4, "Input Value", 4),
@@ -610,16 +618,16 @@ def _build_sheet2_simulator(data: dict) -> str:
     ], 22))
     merges.extend(["D4:J4", "D5:J5", "D6:J6", "D7:J7", "D8:J8", "D9:J9"])
 
-    rows.append(_row_xml(5, [_cell_str(1, 5, "Intake & Parts Wait Reduction", 5), _cell_num(2, 5, pi0, 18), _cell_formula_num(3, 5, "MAX(0,MIN(1,B5))", pi0, 9), _cell_str(4, 5, "Pre-positioned spares kits + <2h fast-track triage (zero safety-gate impact).", 5)] + [_cell_empty(c, 5, 5) for c in range(5, 11)], 20))
-    rows.append(_row_xml(6, [_cell_str(1, 6, "Diagnostics & Calib Time Reduction", 6), _cell_num(2, 6, cd0, 18), _cell_formula_num(3, 6, "MAX(0,MIN(0.65,B6))", min(cd0, 0.65), 10), _cell_str(4, 6, "Automated sensor rigs & log triage; hard-capped at 65% max cut (35% soak-time floor).", 6)] + [_cell_empty(c, 6, 6) for c in range(5, 11)], 20))
-    rows.append(_row_xml(7, [_cell_str(1, 7, "Corrective Fault Frequency Reduction", 5), _cell_num(2, 7, ff0, 18), _cell_formula_num(3, 7, "MAX(0,MIN(1,B7))", ff0, 9), _cell_str(4, 7, "Predictive telemetry & OTA stability — cuts corrective WO count only (PM unchanged).", 5)] + [_cell_empty(c, 7, 5) for c in range(5, 11)], 20))
-    rows.append(_row_xml(8, [_cell_str(1, 8, "Charging / Staging Delay Reduction", 6), _cell_num(2, 8, ds0, 18), _cell_formula_num(3, 8, "MAX(0,MIN(1,B8))", ds0, 10), _cell_str(4, 8, "Smart DC fast-charger scheduling — strictly Charging Queue + Bay/Staging causes only.", 6)] + [_cell_empty(c, 8, 6) for c in range(5, 11)], 20))
+    rows.append(_row_xml(5, [_cell_str(1, 5, "Intake & Parts Wait Reduction", 5), _cell_num(2, 5, pi0, 18), _cell_formula_num(3, 5, "MAX(0,MIN(1,B5))", pi0, 9), _cell_str(4, 5, "Pre-positioned spares kits + <2h fast-track triage (assumed effect).", 5)] + [_cell_empty(c, 5, 5) for c in range(5, 11)], 20))
+    rows.append(_row_xml(6, [_cell_str(1, 6, "Diagnostics and calibration time", 6), _cell_num(2, 6, cd0, 18), _cell_formula_num(3, 6, "MAX(0,MIN(0.65,B6))", min(cd0, 0.65), 10), _cell_str(4, 6, "Automated sensor rigs & log triage; hard-capped at 65% max cut (35% model floor).", 6)] + [_cell_empty(c, 6, 6) for c in range(5, 11)], 20))
+    rows.append(_row_xml(7, [_cell_str(1, 7, "Corrective fault reduction", 5), _cell_num(2, 7, ff0, 18), _cell_formula_num(3, 7, "MAX(0,MIN(1,B7))", ff0, 9), _cell_str(4, 7, "Predictive telemetry & OTA stability — cuts corrective WO count only (PM unchanged).", 5)] + [_cell_empty(c, 7, 5) for c in range(5, 11)], 20))
+    rows.append(_row_xml(8, [_cell_str(1, 8, "Charging and staging delays", 6), _cell_num(2, 8, ds0, 18), _cell_formula_num(3, 8, "MAX(0,MIN(1,B8))", ds0, 10), _cell_str(4, 8, "Smart DC fast-charger scheduling — strictly Charging Queue + Bay/Staging causes only.", 6)] + [_cell_empty(c, 8, 6) for c in range(5, 11)], 20))
     rows.append(_row_xml(9, [_cell_str(1, 9, "Maint-Return Indirect Elasticity", 5), _cell_num(2, 9, el0, 19), _cell_formula_num(3, 9, "MAX(0,MIN(1,B9))", el0, 12), _cell_str(4, 9, "Elasticity linking lower unscheduled downtime to fewer Late Return dispatch delays (cap 65%).", 5)] + [_cell_empty(c, 9, 5) for c in range(5, 11)], 20))
     rows.append(_row_xml(10, [], 8))
 
     # Row 11-13: Network Headline Cards
     rows.append(_row_xml(11, [_cell_str(1, 11, "2. Projected Network Impact (Live Formula Rollup from Section 3)", 3)] + [_cell_empty(c, 11, 3) for c in range(2, 11)], 20))
-    kpi_labels = ["Base Readiness %", "New Readiness %", "Readiness Lift", "Base MTTR (h)", "New MTTR (h)", "Base OTD %", "New OTD %", "OTD Lift", "Annual Hrs Unlocked", "Equiv. Ready AVs (24h)"]
+    kpi_labels = ["Base Readiness %", "New Readiness %", "Readiness Lift", "Base MTTR (h)", "New MTTR (h)", "Base OTD %", "New OTD %", "OTD Lift", "Annualized hours", "Equiv. Ready AVs (24h)"]
     rows.append(_row_xml(12, [_cell_str(c, 12, lbl, 20) for c, lbl in enumerate(kpi_labels, start=1)], 24))
 
     # Compute cached network totals
@@ -639,22 +647,23 @@ def _build_sheet2_simulator(data: dict) -> str:
     eq_avs = tot_rec / (sim_days * 24.0)
 
     rows.append(_row_xml(13, [
-        _cell_formula_num(1, 13, "B22", tot_rdy_b / tot_hrs, 21),
-        _cell_formula_num(2, 13, "C22", tot_rdy_n / tot_hrs, 21),
-        _cell_formula_num(3, 13, "(C22-B22)*100", (tot_rdy_n - tot_rdy_b) / tot_hrs * 100.0, 24),
-        _cell_formula_num(4, 13, "E22", tot_ct_b / tot_cc_b, 22),
-        _cell_formula_num(5, 13, "F22", tot_ct_n / tot_cc_n, 22),
-        _cell_formula_num(6, 13, "G22", tot_ot_b / tot_dsp, 21),
-        _cell_formula_num(7, 13, "H22", tot_ot_n / tot_dsp, 21),
-        _cell_formula_num(8, 13, "(H22-G22)*100", (tot_ot_n - tot_ot_b) / tot_dsp * 100.0, 24),
-        _cell_formula_num(9, 13, "J22*365/180", ann_hrs, 23),
+        _cell_formula_num(1, 13, "B23", tot_rdy_b / tot_hrs, 21),
+        _cell_formula_num(2, 13, "C23", tot_rdy_n / tot_hrs, 21),
+        _cell_formula_num(3, 13, "(C23-B23)*100", (tot_rdy_n - tot_rdy_b) / tot_hrs * 100.0, 24),
+        _cell_formula_num(4, 13, "E23", tot_ct_b / tot_cc_b, 22),
+        _cell_formula_num(5, 13, "F23", tot_ct_n / tot_cc_n, 22),
+        _cell_formula_num(6, 13, "G23", tot_ot_b / tot_dsp, 21),
+        _cell_formula_num(7, 13, "H23", tot_ot_n / tot_dsp, 21),
+        _cell_formula_num(8, 13, "(H23-G23)*100", (tot_ot_n - tot_ot_b) / tot_dsp * 100.0, 24),
+        _cell_formula_num(9, 13, "J23*365/180", ann_hrs, 23),
         _cell_formula_num(10, 13, "I13/8760", eq_avs, 36),
     ], 26))
+
     rows.append(_row_xml(14, [], 8))
 
     # Row 15-22: Per-Depot Projection Table (references hidden/lower baseline table rows 34-39)
     rows.append(_row_xml(15, [_cell_str(1, 15, "3. Per-Depot Counterfactual Results (All 6 Depots)", 3)] + [_cell_empty(c, 15, 3) for c in range(2, 11)], 20))
-    d_headers = ["Depot", "Base Ready %", "New Ready %", "Lift (pp)", "Base MTTR (h)", "New MTTR (h)", "Base OTD %", "New OTD %", "OTD Lift (pp)", "180d Hrs Saved"]
+    d_headers = ["Depot", "Base Ready %", "New Ready %", "Lift (pp)", "Base MTTR (h)", "New MTTR (h)", "Base OTD %", "New OTD %", "OTD Lift (pp)", "Hours back (180d)"]
     rows.append(_row_xml(16, [_cell_str(c, 16, h, 4) for c, h in enumerate(d_headers, start=1)], 26))
 
     for i, did in enumerate(depot_ids):
@@ -700,21 +709,6 @@ def _build_sheet2_simulator(data: dict) -> str:
             _cell_formula_num(10, r, hrs_rec_f, ev["hrs_rec"], st_one),
         ], 20))
 
-    # Row 23 Wait: I put 6 depots in rows 17..22! Let's fix row references so Row 22 is AUS-01? NO, 6 depots = 17,18,19,20,21,22 -> Total row is Row 23!
-    # Update Row 13 references cleanly above: let's overwrite Row 13 right here? Better to patch row 13 formula strings right below!
-    rows[12] = _row_xml(13, [
-        _cell_formula_num(1, 13, "B23", tot_rdy_b / tot_hrs, 21),
-        _cell_formula_num(2, 13, "C23", tot_rdy_n / tot_hrs, 21),
-        _cell_formula_num(3, 13, "(C23-B23)*100", (tot_rdy_n - tot_rdy_b) / tot_hrs * 100.0, 24),
-        _cell_formula_num(4, 13, "E23", tot_ct_b / tot_cc_b, 22),
-        _cell_formula_num(5, 13, "F23", tot_ct_n / tot_cc_n, 22),
-        _cell_formula_num(6, 13, "G23", tot_ot_b / tot_dsp, 21),
-        _cell_formula_num(7, 13, "H23", tot_ot_n / tot_dsp, 21),
-        _cell_formula_num(8, 13, "(H23-G23)*100", (tot_ot_n - tot_ot_b) / tot_dsp * 100.0, 24),
-        _cell_formula_num(9, 13, "J23*365/180", ann_hrs, 23),
-        _cell_formula_num(10, 13, "I13/8760", eq_avs, 36),
-    ], 26)
-
     # Row 23: Network Total Rollup (exact hour/WO/dispatch-weighted)
     rows.append(_row_xml(23, [
         _cell_str(1, 23, "NETWORK", 8),
@@ -728,23 +722,23 @@ def _build_sheet2_simulator(data: dict) -> str:
         _cell_formula_num(9, 23, "(H23-G23)*100", (tot_ot_n - tot_ot_b) / tot_dsp * 100.0, 14),
         _cell_formula_num(10, 23, "SUM(J17:J22)", tot_rec, 30),
     ], 22))
-    rows.append(_row_xml(24, [_cell_str(1, 24, "4. Official Scenario Preset Comparison (Python 300-Iter Bootstrap Outputs — Read-Only Reference)", 3)] + [_cell_empty(c, 24, 3) for c in range(2, 11)], 20))
-    p_headers = ["Scenario Preset (Scope)", "Parts/Int.", "Diag/Calib", "Fault Freq.", "Chg/Stag.", "New Ready %", "New MTTR (h)", "New OTD %", "Ann. Hrs Unlocked", "24h AV Equiv."]
+    rows.append(_row_xml(24, [_cell_str(1, 24, "4. Modeled Scenario Comparison (Python 300-Iter Bootstrap Outputs — Read-Only Reference)", 3)] + [_cell_empty(c, 24, 3) for c in range(2, 11)], 20))
+    p_headers = ["Scenario Preset (Scope)", "Parts/Int.", "Diag/Calib", "Fault Freq.", "Chg/Stag.", "New Ready %", "New MTTR (h)", "New OTD %", "Annualized hours", "24h AV Equiv."]
     rows.append(_row_xml(25, [_cell_str(c, 25, h, 4) for c, h in enumerate(p_headers, start=1)], 26))
 
     presets = [
         ("Baseline (All 6 Depots)", sim["scenarios_network"]["baseline"]),
         ("Conservative (All 6 Depots)", sim["scenarios_network"]["conservative"]),
-        ("Base — Recommended (All 6 Depots)", sim["scenarios_network"]["base"]),
+        ("Base (All 6 Depots)", sim["scenarios_network"]["base"]),
         ("Ambitious (All 6 Depots)", sim["scenarios_network"]["ambitious"]),
-        ("Base — Lagging 3 Only (AUS/LAS-02/SEA)", sim["scenarios_lagging"]["base"]),
+        ("Base · 3 selected depots", sim["scenarios_lagging"]["base"]),
     ]
     for i, (lbl, sc) in enumerate(presets):
         r = 26 + i
         lv = sc["levers"]
         z = i % 2 == 1
         rows.append(_row_xml(r, [
-            _cell_str(1, r, lbl, 7 if "Recommended" in lbl else (6 if z else 5)),
+            _cell_str(1, r, lbl, 7 if i == 2 else (6 if z else 5)),
             _cell_num(2, r, lv["parts_intake_reduction"], 10 if z else 9),
             _cell_num(3, r, lv["calibration_diag_reduction"], 10 if z else 9),
             _cell_num(4, r, lv["fault_freq_reduction"], 10 if z else 9),
@@ -787,8 +781,8 @@ def _build_sheet2_simulator(data: dict) -> str:
             _cell_num(16, r, dp["n_maint_fail"], 41),
         ], 18))
 
-    # Fix rows[] index 23 merge mismatch note: A15:J15 ok, A24:J24 ok, A32:P32 ok
-    widths = [29.0, 13.0, 13.0, 11.5, 13.0, 13.0, 12.5, 12.5, 15.0, 15.0, 11.5, 11.5, 10.5, 10.5, 11.5, 11.5]
+
+    widths = [36.0, 13.0, 13.0, 11.5, 13.0, 13.0, 12.5, 12.5, 15.0, 15.0, 11.5, 11.5, 10.5, 10.5, 11.5, 11.5]
     return _sheet_xml(rows, widths, merges=merges, freeze_row=3, freeze_col=1, cond_formats=[])
 
 
@@ -901,7 +895,7 @@ def _build_sheet4_control_plan() -> str:
     rows: list[str] = []
     merges = ["A1:J1", "A2:J2"]
     rows.append(_row_xml(1, [_cell_str(1, 1, "OPERATIONAL CONTROL PLAN, SAFETY-FIRST GUARDRAILS & RACI MATRIX", 1)] + [_cell_empty(c, 1, 1) for c in range(2, 11)], 28))
-    rows.append(_row_xml(2, [_cell_str(1, 2, "DMAIC Control Phase governance tying each Fleet Readiness KPI and Zoox Safety-First guardrail to SPC rules, named owners (R/A), review cadence, and escalation playbooks.", 2)] + [_cell_empty(c, 2, 2) for c in range(2, 11)], 24))
+    rows.append(_row_xml(2, [_cell_str(1, 2, "Illustrative ownership and escalation plan. Safety and quality checks are proposed controls. The simulation does not measure them or certify a release.", 2)] + [_cell_empty(c, 2, 2) for c in range(2, 11)], 28))
 
     headers = [
         "Metric / Guardrail", "Pillar", "SLA Target", "Green", "Yellow Trigger", "Red Trigger",
@@ -938,9 +932,9 @@ def _build_sheet4_control_plan() -> str:
             _cell_str(8, r, vals[7], s_txt),
             _cell_str(9, r, vals[8], s_txt),
             _cell_str(10, r, vals[9], s_txt),
-        ], 34))
+        ], 44))
 
-    widths = [25.0, 12.5, 16.5, 11.0, 13.0, 11.5, 24.0, 17.0, 17.0, 36.0]
+    widths = [30.0, 15.0, 21.0, 13.0, 15.0, 15.0, 30.0, 21.0, 21.0, 40.0]
     return _sheet_xml(rows, widths, merges=merges, freeze_row=3, freeze_col=1, cond_formats=[])
 
 
@@ -1000,7 +994,7 @@ def build_workbook() -> Path:
 
     with zipfile.ZipFile(OUTPUT_XLSX_PATH, "w", compression=zipfile.ZIP_DEFLATED) as zf:
         for name, xml_str in parts.items():
-            zf.writestr(name, xml_str.encode("utf-8"))
+            zf.writestr(zipfile.ZipInfo(name), xml_str.encode("utf-8"), compress_type=zipfile.ZIP_DEFLATED)
 
     print(f"[excel] Wrote {OUTPUT_XLSX_PATH} ({OUTPUT_XLSX_PATH.stat().st_size:,} bytes, 4 worksheets)")
     return OUTPUT_XLSX_PATH
