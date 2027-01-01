@@ -6,6 +6,14 @@
 
 [Interactive dashboard](https://zd74-dotcom.github.io/fleet-readiness-depot-dashboard/) · [Launch checklist](playbooks/03_domicile_launch_fmea_aus01.md) · [Excel scorecard](deliverables/Depot_Readiness_Scorecard_and_Model.xlsx) · [Decision report](reports/fleet_readiness_executive_report.md)
 
+<!-- research:start -->
+## Can trip counts predict fleet mileage?
+
+In 2026 Q3, daily trips fell 4.3% and daily vehicle miles rose 17.0% versus 2026 Q2. The previous quarter’s miles per trip would have underestimated mileage by 6.07 million miles. **Test more frequent mileage updates alongside the current plan.**
+
+[Explore the evidence](https://zd74-dotcom.github.io/fleet-readiness-depot-dashboard/dashboard/research.html) · [Read the research note](research/brief.md) · [Reproduce the analysis](research/README.md) · Retrieved 2027-01-01
+<!-- research:end -->
+
 ![Austin launch decision, operating thresholds and paired scenarios](reports/figures/dashboard.png)
 
 ## What I built

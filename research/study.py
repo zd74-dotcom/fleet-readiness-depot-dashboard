@@ -1,0 +1,97 @@
+"""Rolling-origin distance backtest, conditional on realized trip counts."""
+import calendar
+from datetime import date
+
+
+def aggregate(rows):
+    days = sum(calendar.monthrange(*map(int, row["key"].split("-")))[1] for row in rows)
+    trips = sum(r["trips"] for r in rows)
+    p1, p2, p3, passenger = (sum(r[key] for r in rows) / 100
+                             for key in ("p1", "p2", "p3", "passenger"))
+    miles = p1 + p2 + p3
+    first = date.fromisoformat(rows[0]["key"] + "-01")
+    return {
+        "period": f"{first.year} Q{(first.month - 1) // 3 + 1}", "days": days,
+        "trips": trips, "miles": miles, "miles_trip": miles / trips,
+        "daily_trips": trips / days, "daily_miles": miles / days,
+        "p1": p1, "p2": p2, "p3": p3,
+        "empty_pct": 100 * (p1 + p2) / miles, "passenger_miles_per_vehicle_mile": passenger / miles,
+    }
+
+
+def compare(before, after):
+    expected = after["trips"] * before["miles_trip"]
+    volume = (after["daily_trips"] - before["daily_trips"]) * before["miles_trip"]
+    intensity = after["daily_trips"] * (after["miles_trip"] - before["miles_trip"])
+    return {
+        "from": before["period"], "to": after["period"],
+        "trip_change_pct": 100 * (after["daily_trips"] / before["daily_trips"] - 1),
+        "mileage_change_pct": 100 * (after["daily_miles"] / before["daily_miles"] - 1),
+        "empty_change_pp": after["empty_pct"] - before["empty_pct"],
+        "expected_miles": expected, "miss_miles": after["miles"] - expected,
+        "miss_pct_actual": 100 * (1 - expected / after["miles"]),
+        "change_pct_plan": 100 * (after["miles"] / expected - 1),
+        "volume_miles_day": volume, "intensity_miles_day": intensity,
+        "p1_miles_day": after["p1"] / after["days"] - before["p1"] / before["days"],
+    }
+
+
+def backtest(rows):
+    """The two rules use only ratios from fully preceding observation periods."""
+    out = []
+    for j in range(3, len(rows)):
+        current = aggregate([rows[j]])
+        start = j - j % 3
+        last_quarter = aggregate(rows[start - 3:start])
+        last_month = aggregate([rows[j - 1]])
+        out.append({"month": rows[j]["key"], "actual": current["miles"],
+                    "quarter": last_quarter["miles_trip"] * current["trips"],
+                    "month_lag": last_month["miles_trip"] * current["trips"]})
+    return out
+
+
+def wape(entries, rule):
+    return 100 * sum(abs(x["actual"] - x[rule]) for x in entries) / sum(x["actual"] for x in entries)
+
+
+def analyze(rows):
+    q = [aggregate(rows[j:j + 3]) for j in range(0, len(rows), 3)]
+    comparisons = [compare(a, b) for a, b in zip(q, q[1:])]
+    months = backtest(rows)
+    last = comparisons[-1]
+    errors = {name: {rule: wape(segment, rule) for rule in ("quarter", "month_lag")}
+              for name, segment in [("all", months), ("prior", months[:-3]), ("latest", months[-3:])]}
+    better = all(e["month_lag"] < e["quarter"] for e in errors.values())
+    decision = ("Test more frequent mileage updates alongside the current plan." if better
+                else "Track mileage alongside trips. Keep both planning rules in the trial.")
+    def direction(change):
+        return (f"rose {change:.1f}%" if change > 0 else
+                f"fell {abs(change):.1f}%" if change < 0 else "held steady")
+
+    return {
+        "from": rows[0]["key"], "through": rows[-1]["key"], "quarters": q,
+        "comparisons": comparisons, "year_over_year": compare(q[-5], q[-1]),
+        "months": months, "wape": errors, "decision": decision,
+        "headline": (f"In {last['to']}, daily trips {direction(last['trip_change_pct'])} "
+                     f"and daily vehicle miles {direction(last['mileage_change_pct'])} versus {last['from']}. "
+                     f"The previous quarter’s miles per trip would have "
+                     f"{'under' if last['miss_miles'] > 0 else 'over'}estimated mileage by "
+                     f"{abs(last['miss_miles']) / 1e6:.2f} million miles."),
+    }
+
+
+def change(before, after):
+    """Score the first new quarter with the actual rate known at the prior review."""
+    old = analyze(before)
+    fresh = [row for row in after if row["key"] > before[-1]["key"]]
+    if not fresh:
+        return "Revised filing within the existing window. No new quarter available for scoring."
+    year, month = map(int, before[-1]["key"].split("-"))
+    if fresh[0]["key"] != f"{year + month // 12}-{month % 12 + 1:02d}":
+        return "A quarter is missing since the last review. Hold prospective scoring until reconciled."
+    check = compare(old["quarters"][-1], aggregate(fresh[:3]))
+    test = backtest(before[-3:] + fresh[:3])
+    return (f"Using the archived {check['from']} ratio, the {check['to']} mileage gap was "
+            f"{check['miss_miles']:+,.0f} miles. Monthly weighted absolute error was "
+            f"{wape(test, 'quarter'):.2f}% at the frozen rate and {wape(test, 'month_lag'):.2f}% "
+            f"using the preceding month. These scores keep the original baseline even after revisions.")

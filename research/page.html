@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>How far off is a trips-only mileage plan?</title>
+<style>
+:root{--ink:#152f47;--brand:#09645c;--muted:#495e6a;--line:#d4dfe2;--bg:#f4f6f5;--paper:white;--warm:#ae4922}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);background:var(--bg);font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
+.wrap{width:min(1100px,92%);margin:auto}
+nav,footer,.spread{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+nav{padding:20px 0;border-bottom:1px solid #ffffff44}
+nav span,.tag{font-size:12px;font-weight:750;letter-spacing:.1em;text-transform:uppercase}
+a{color:var(--brand);font-weight:650;text-underline-offset:4px}
+header{background:var(--ink);color:white;padding-bottom:65px}
+header a,header .tag{color:#a4ecdb}
+header a{text-decoration:none;font-size:14px}
+a:hover{text-decoration:underline}
+a:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #e49d42;outline-offset:3px}
+header .tag{margin:28px 0 6px}
+h1{font-size:clamp(30px,4.5vw,50px);max-width:950px;line-height:1.09;letter-spacing:-.038em;margin:8px 0 14px}
+#intro{color:#e4eef3;font-size:clamp(16px,1.7vw,19px);max-width:900px;margin:0}
+main.wrap{margin-top:-36px}
+.panel{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:clamp(16px,3vw,32px)}
+h2,h3{margin:0;line-height:1.2;letter-spacing:-.018em}
+h2{font-size:clamp(20px,2vw,24px)}
+h3{font-size:18px}
+p{margin:8px 0 0}
+.caption,small,footer{font-size:14px;color:var(--muted);line-height:1.5}
+.fields{display:flex;gap:16px;flex-wrap:wrap;margin-top:20px}
+label{font-size:13px;font-weight:650;display:block;flex:1 1 144px;min-width:0}
+select,input{display:block;width:100%;max-width:100%;margin-top:5px;border:1px solid #90a4ae;border-radius:6px;font:inherit;font-size:15px;color:var(--ink);background:#fcfdfd;padding:9px 8px;min-height:42px}
+.chartbox{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(255px,1fr);gap:30px;margin-top:28px}
+.chartbox>*{min-width:0}
+.legend{font-size:13px;display:flex;gap:10px 18px;flex-wrap:wrap;color:var(--muted);align-items:center}
+.legend span{display:flex;align-items:center;gap:7px}
+.legend i{width:16px;height:9px;border-radius:2px;background:var(--brand)}
+.legend span+span i{background:var(--ink)}
+#bars{margin-top:15px}
+.bar{display:grid;grid-template-columns:90px 1fr 82px;align-items:center;gap:10px;font-size:14px}
+.bar+.bar{margin-top:15px}
+.bar b{font-weight:650}
+.bar div{min-width:0}
+.track{position:relative;display:block;width:100%;height:12px;background:#eef2f3;border-radius:2px}
+.track+.track{margin-top:4px}
+.fill{height:100%;border-radius:2px;background:var(--brand)}
+.track+.track .fill{background:var(--ink)}
+.values{text-align:right;font-size:13px;line-height:1.24;font-weight:650}
+.values span{display:block;color:var(--brand)}
+.note{font-size:13px;line-height:1.48;color:var(--muted);margin-top:16px}
+aside{background:#edf5f3;padding:21px;border-left:4px solid var(--brand);border-radius:0 8px 8px 0}
+aside .tag{color:var(--brand);font-size:11px}
+#answer{display:block;font-weight:720;letter-spacing:-.04em;font-size:clamp(27px,3vw,37px);line-height:1.14;margin-top:7px;overflow-wrap:anywhere}
+#why{font-size:15px}
+#error{color:#8b370e;font-weight:650}
+.split{display:grid;grid-template-columns:1.25fr 1fr;gap:38px;margin:32px 0;padding:0 4px}
+.split>*{min-width:0}
+.split p{font-size:15px}
+table{border-collapse:collapse;width:100%;margin-top:14px;font-size:14px}
+th,td{text-align:right;border-bottom:1px solid var(--line);padding:10px 5px}
+th:first-child,td:first-child{text-align:left;padding-left:0}
+thead{color:var(--muted);font-size:13px}
+footer{border-top:1px solid var(--line);padding:18px 0 30px}
+footer div{display:flex;flex-wrap:wrap;gap:10px 18px}
+@media(max-width:780px){.chartbox,.split{grid-template-columns:1fr;gap:22px}.fields{gap:10px}.bar{grid-template-columns:74px 1fr 70px;gap:6px;font-size:13px}.values{font-size:12px}nav{padding:14px 0;gap:6px}nav span{font-size:11px}.panel{border-radius:9px}th,td{font-size:12px;padding:9px 3px}h1{margin-top:10px}}
+@media(max-width:390px){label{flex-basis:115px}select,input{font-size:14px}.bar{grid-template-columns:65px 1fr 65px}aside{padding:16px}header .tag{font-size:11px}.wrap{width:93%}}
+@media print{body,header{background:white;color:black}header a,header .tag,#intro{color:var(--ink)}.panel{break-inside:avoid}*{print-color-adjust:exact}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+<nav aria-label="Project"><span>Fleet readiness / California field study</span><a href="index.html">← Main dashboard</a></nav>
+<p class="tag" id="range"></p>
+<h1>How far off is a trips-only mileage plan?</h1><p id="intro"></p>
+</div></header>
+<main class="wrap">
+<noscript>Enable JavaScript for the interactive comparison or read the <a href="https://github.com/zd74-dotcom/fleet-readiness-depot-dashboard/blob/main/research/brief.md">research note</a>.</noscript>
+<section class="panel" aria-labelledby="scenario">
+<h2 id="scenario">Replay the last five quarters</h2>
+<p class="caption">Both rules use actual trips. Change how often you update miles per trip, then test how much mileage a buffer would cover.</p>
+<div class="fields"><label>Mileage per trip<select id="rule"><option value="quarter">Prior quarter</option><option value="month_lag">Prior month</option></select></label>
+<label>Planning buffer (%)<input id="buffer" type="number" min="0" max="100" step="0.1" value="0"></label></div>
+<p id="error" role="alert" hidden></p>
+<div class="chartbox">
+<div>
+<div class="legend"><span><i></i>Actual million miles</span><span><i></i>Planned million miles</span></div>
+<div id="bars" role="group" aria-label="Actual and planned vehicle miles by quarter, in millions"></div>
+<p class="note" id="chartnote"></p>
+</div>
+<aside aria-live="polite" aria-atomic="true">
+<div class="tag" id="answer-label">Latest quarter</div>
+<output id="answer"></output>
+<p id="why"></p>
+</aside>
+</div>
+</section>
+<section class="split">
+<div><h2>How accurate was the estimate?</h2>
+<table aria-label="How accurate was the estimate?"><thead><tr><th scope="col">Months</th><th scope="col">Prior quarter</th><th scope="col">Prior month</th></tr></thead><tbody id="table"></tbody></table>
+<p class="note" id="footnote"></p></div>
+<div><h2>Next test for the base case</h2><p id="decision" style="font-weight:700"></p><p>For 12 weeks, compare a fixed ratio with one updated each week using local odometer logs. Watch for weeks when the plan understates maintenance demand.</p>
+<p class="caption">California filings arrive quarterly. Faster updates need local data. These public figures leave the simulated Austin launch criteria unchanged.</p></div>
+</section>
+<footer>
+<div><a href="https://github.com/zd74-dotcom/fleet-readiness-depot-dashboard/blob/main/research/brief.md">Research note</a>
+<a id="snapshot" href="https://github.com/zd74-dotcom/fleet-readiness-depot-dashboard/tree/main/research/snapshots">Source snapshot</a>
+<a href="https://github.com/zd74-dotcom/fleet-readiness-depot-dashboard/commits/main/research/">Version history</a></div>
+<span id="vintage"></span>
+</footer>
+</main>
+<script type="application/json" id="data">@@DATA@@</script>
+<script>
+"use strict";
+const el = id => document.getElementById(id);
+const d = JSON.parse(el("data").textContent);
+function put(id, value) { el(id).textContent = value; }
+put("intro", d.headline);
+put("decision", d.decision);
+put("vintage", "Retrieved " + d.evidence.retrieved_utc + " UTC");
+el("snapshot").href = "https://github.com/zd74-dotcom/fleet-readiness-depot-dashboard/blob/main/research/snapshots/" + d.evidence.snapshot;
+function make(tag, text, cls) {
+  const item = document.createElement(tag);
+  if(text !== null) item.textContent = text;
+  if(cls) item.className = cls;
+  return item;
+}
+function table(rows) {
+  el("table").replaceChildren();
+  for(const row of rows) {
+    const tr = make("tr",null);
+    row.forEach((val,i) => tr.append(make(i ? "td" : "th",val)));
+    el("table").append(tr);
+  }
+}
+function bars(rows, format) {
+  const max = Math.max(.001, ...rows.flatMap(r => r.slice(1)));
+  el("bars").replaceChildren();
+  for(const [label, first, second] of rows) {
+    const row = make("div",null,"bar"), plot = make("div",null);
+    const values = make("div",null,"values");
+    row.append(make("b",label),plot,values);
+    for(const val of [first,second]) {
+      const track = make("div",null,"track"), fill = make("div",null,"fill");
+      fill.style.width = Math.max(0,val * 100 / max) + "%";
+      track.append(fill);
+      plot.append(track);
+    }
+    values.append(make("span",format(first)),make("div",format(second)));
+    el("bars").append(row);
+  }
+}
+function invalid(message) {
+  put("error",message);
+  el("error").hidden = !message;
+  if (message) {
+    el("bars").replaceChildren();
+    put("chartnote",""); put("answer","—"); put("why","Check the inputs above.");
+  }
+  return Boolean(message);
+}
+put("range","Waymo · CPUC driverless deployment · " + d.from + " to " + d.through);
+function update() {
+  if (invalid(!el("buffer").value || !el("buffer").validity.valid
+    ? "Use a buffer from 0 to 100% with at most one decimal place." : "")) return;
+  const mult = 1 + Number(el("buffer").value)/100;
+  const method = el("rule").value;
+  const quarterly = d.quarters.slice(1).map((q,i) => {
+    const plan = d.months.slice(i*3,i*3+3).reduce((s,m)=>s+m[method],0)*mult;
+    return [q.period, q.miles/1e6, plan/1e6];
+  });
+  bars(quarterly, n => n.toFixed(2));
+  const [period,actual,plan] = quarterly.at(-1);
+  const missing = actual - plan;
+  put("answer",Math.abs(missing) < .005 ? "Within 5k mi" :
+    Math.abs(missing).toFixed(2) + "M " + (missing > 0 ? "short" : "over"));
+  put("why",period + " planned " + plan.toFixed(2) + " million miles against " + actual.toFixed(2) +
+    " million observed. The rule covers total mileage in " +
+    quarterly.filter(q => q[2] >= q[1]).length + " of 5 quarters.");
+  put("chartnote","The plan applies the selected historical miles per trip to each month’s trips, then adds the buffer. Quarter totals can hide monthly misses.");
+  function wape(months,key) {
+    const abs = months.reduce((s,m) => s+Math.abs(m.actual - m[key]*mult),0);
+    return (100*abs/months.reduce((s,m)=>s+m.actual,0)).toFixed(2)+"%";
+  }
+  table([["All 15",d.months],["First 12",d.months.slice(0,-3)],["Last 3",d.months.slice(-3)]]
+    .map(([name,months]) => [name,wape(months,"quarter"),wape(months,"month_lag")]));
+  put("footnote","Absolute monthly errors divided by total actual vehicle miles. Both columns include the selected buffer. Lower is better.");
+}
+document.querySelector(".fields").addEventListener("input", update);
+update();
+</script>
+</body>
+</html>
