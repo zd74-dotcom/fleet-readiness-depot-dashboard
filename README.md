@@ -9,7 +9,7 @@
 <!-- research:start -->
 ## Can trip counts predict fleet mileage?
 
-In 2026 Q3, daily trips fell 4.3% and daily vehicle miles rose 17.0% versus 2026 Q2. The previous quarter’s miles per trip would have underestimated mileage by 6.07 million miles. **Test more frequent mileage updates alongside the current plan.**
+In 2026 Q3, daily trips fell 4.3% and daily vehicle miles rose 17.0% versus 2026 Q2. Using the prior quarter’s mileage per trip, the plan was 6.07 million miles short with actual trips and 7.25 million miles short with estimated trips. **Test more frequent mileage updates alongside the current plan.**
 
 [Explore the evidence](https://zd74-dotcom.github.io/fleet-readiness-depot-dashboard/dashboard/research.html) · [Read the research note](research/brief.md) · [Reproduce the analysis](research/README.md) · Retrieved 2027-01-01
 <!-- research:end -->

@@ -84,7 +84,7 @@
     "vintages": 1
   },
   "from": "2025-04",
-  "headline": "In 2026 Q3, daily trips fell 4.3% and daily vehicle miles rose 17.0% versus 2026 Q2. The previous quarter’s miles per trip would have underestimated mileage by 6.07 million miles.",
+  "headline": "In 2026 Q3, daily trips fell 4.3% and daily vehicle miles rose 17.0% versus 2026 Q2. Using the prior quarter’s mileage per trip, the plan was 6.07 million miles short with actual trips and 7.25 million miles short with estimated trips.",
   "months": [
     {
       "actual": 4875510.04,

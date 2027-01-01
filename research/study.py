@@ -83,6 +83,13 @@ def analyze(rows):
               and risk["month_lag"]["under_months"] <= risk["quarter"]["under_months"])
     decision = ("Test more frequent mileage updates alongside the current plan." if better
                 else "Track mileage alongside trips. Keep both planning rules in the trial.")
+    def gap_label(value):
+        if abs(value) < 5000:
+            return "within 5,000 miles of actual mileage"
+        return f"{abs(value) / 1e6:.2f} million miles {'short' if value > 0 else 'over'}"
+
+    projected_gap = sum(m["actual"] - m["plan_quarter"] for m in months[-3:])
+
     def direction(change):
         return (f"rose {change:.1f}%" if change > 0 else
                 f"fell {abs(change):.1f}%" if change < 0 else "held steady")
@@ -94,9 +101,9 @@ def analyze(rows):
         "decision": decision,
         "headline": (f"In {last['to']}, daily trips {direction(last['trip_change_pct'])} "
                      f"and daily vehicle miles {direction(last['mileage_change_pct'])} versus {last['from']}. "
-                     f"The previous quarter’s miles per trip would have "
-                     f"{'under' if last['miss_miles'] > 0 else 'over'}estimated mileage by "
-                     f"{abs(last['miss_miles']) / 1e6:.2f} million miles."),
+                     f"Using the prior quarter’s mileage per trip, the plan was "
+                     f"{gap_label(last['miss_miles'])} with actual trips and "
+                     f"{gap_label(projected_gap)} with estimated trips."),
     }
 
 

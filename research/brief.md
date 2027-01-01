@@ -1,6 +1,6 @@
 # How much mileage does a trip forecast miss?
 
-**Test more frequent mileage updates alongside the current plan.** In 2026 Q3, daily trips fell 4.3% and daily vehicle miles rose 17.0% versus 2026 Q2. The previous quarter’s miles per trip would have underestimated mileage by 6.07 million miles. These are public California driverless deployment figures for Waymo. The [Austin launch decision](../reports/fleet_readiness_executive_report.md) uses a separate simulation.
+**Test more frequent mileage updates alongside the current plan.** In 2026 Q3, daily trips fell 4.3% and daily vehicle miles rose 17.0% versus 2026 Q2. Using the prior quarter’s mileage per trip, the plan was 6.07 million miles short with actual trips and 7.25 million miles short with estimated trips. These are public California driverless deployment figures for Waymo. The [Austin launch decision](../reports/fleet_readiness_executive_report.md) uses a separate simulation.
 
 ## What changed?
 

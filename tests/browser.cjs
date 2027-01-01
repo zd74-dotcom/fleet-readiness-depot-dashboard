@@ -27,6 +27,7 @@ async function checkResearch(page, width) {
   assert.equal(await page.locator(".bar").count(),5);
   for (const prefix of ["plan_",""]) {
     await page.selectOption("#volume",prefix);
+    assert((await page.locator("#answer-label").textContent()).includes(prefix ? "Estimated trips" : "Actual trips"));
     for (const rule of ["month_lag","quarter"]) {
       await page.selectOption("#rule",rule);
       for (const buffer of [0,10,30,100]) {
