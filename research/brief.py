@@ -16,6 +16,11 @@ def compose(r):
     errors = "\n".join(
         f"| {name} | {r['wape'][k]['quarter']:.2f}% | {r['wape'][k]['month_lag']:.2f}% |"
         for k, name in (("all", "All 15 months"), ("prior", "First 12 months"), ("latest", "Final 3 months")))
+    plan = r["planned_wape"]
+    risk = r["risk"]
+    planned_rows = "\n".join(
+        f"| {name} | {plan[k]['quarter']:.2f}% | {plan[k]['month_lag']:.2f}% |"
+        for k, name in (("all", "All 15 months"), ("prior", "First 12 months"), ("latest", "Final 3 months")))
     return f"""# How much mileage does a trip forecast miss?
 
 **{r['decision']}** {r['headline']} These are public California driverless deployment figures for Waymo. The [Austin launch decision](../reports/fleet_readiness_executive_report.md) uses a separate simulation.
@@ -46,7 +51,17 @@ For each month, I compared the frozen prior-quarter rate with a one-month lag us
 |---|---:|---:|
 {errors}
 
-The recommendation favors testing monthly updates only when that rule lowers error in both time blocks. This is a retrospective comparison with five quarter transitions. CPUC publishes quarterly, so a month-by-month policy would need timely local odometer data. Actual trips are known in this test. Real forecasts also have trip-count error. Service area, route mix and fleet size may change over time.
+## What if next month’s trip count is unknown?
+
+I projected trips as the previous month’s daily average times the days in the upcoming month. Both mileage rules receive this same trip estimate. All inputs precede the month being tested. The forecast assumes a local planner can access the prior month’s figures immediately. CPUC publishes quarterly.
+
+| Evaluation period | Prior quarter | Prior month |
+|---|---:|---:|
+{planned_rows}
+
+The quarterly rule understated mileage in **{risk['quarter']['under_months']} of 15 months**. The monthly rule understated it in **{risk['month_lag']['under_months']} of 15**, with a worst shortfall of **{risk['month_lag']['worst_pct']:.1f}%** of actual miles. The monthly rule left {risk['month_lag']['missing_miles']/1e6:.2f} million uncovered miles summed over short months. Extra capacity in other months cannot cover those shortfalls.
+
+The proposed test requires lower error in both time blocks under both trip assumptions and no increase in the number of underestimated months with projected trips. Five quarter transitions cannot identify the effects of service area, route mix or fleet size. Size any contingency with local data before acting.
 
 ## Local test before changing resources
 

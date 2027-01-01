@@ -78,8 +78,9 @@ footer div{display:flex;flex-wrap:wrap;gap:10px 18px}
 <noscript>Enable JavaScript for the interactive comparison or read the <a href="https://github.com/zd74-dotcom/fleet-readiness-depot-dashboard/blob/main/research/brief.md">research note</a>.</noscript>
 <section class="panel" aria-labelledby="scenario">
 <h2 id="scenario">Replay the last five quarters</h2>
-<p class="caption">Both rules use actual trips. Change how often you update miles per trip, then test how much mileage a buffer would cover.</p>
-<div class="fields"><label>Mileage per trip<select id="rule"><option value="quarter">Prior quarter</option><option value="month_lag">Prior month</option></select></label>
+<p class="caption">Use the previous month’s daily trip volume for a planning estimate. Switch to actual trips to isolate changes in miles per trip.</p>
+<div class="fields"><label>Trip input<select id="volume"><option value="plan_">Estimated trips</option><option value="">Actual trips</option></select></label>
+<label>Mileage per trip<select id="rule"><option value="quarter">Prior quarter</option><option value="month_lag">Prior month</option></select></label>
 <label>Planning buffer (%)<input id="buffer" type="number" min="0" max="100" step="0.1" value="0"></label></div>
 <p id="error" role="alert" hidden></p>
 <div class="chartbox">
@@ -164,7 +165,8 @@ function update() {
   if (invalid(!el("buffer").value || !el("buffer").validity.valid
     ? "Use a buffer from 0 to 100% with at most one decimal place." : "")) return;
   const mult = 1 + Number(el("buffer").value)/100;
-  const method = el("rule").value;
+  const prefix = el("volume").value;
+  const method = prefix + el("rule").value;
   const quarterly = d.quarters.slice(1).map((q,i) => {
     const plan = d.months.slice(i*3,i*3+3).reduce((s,m)=>s+m[method],0)*mult;
     return [q.period, q.miles/1e6, plan/1e6];
@@ -172,14 +174,19 @@ function update() {
   bars(quarterly, n => n.toFixed(2));
   const [period,actual,plan] = quarterly.at(-1);
   const missing = actual - plan;
+  put("answer-label",prefix ? "Latest quarter · Estimated trips" : "Latest quarter · Actual trips");
   put("answer",Math.abs(missing) < .005 ? "Within 5k mi" :
     Math.abs(missing).toFixed(2) + "M " + (missing > 0 ? "short" : "over"));
   put("why",period + " planned " + plan.toFixed(2) + " million miles against " + actual.toFixed(2) +
     " million observed. The rule covers total mileage in " +
     quarterly.filter(q => q[2] >= q[1]).length + " of 5 quarters.");
-  put("chartnote","The plan applies the selected historical miles per trip to each month’s trips, then adds the buffer. Quarter totals can hide monthly misses.");
+  const misses = d.months.filter(m=>m[method]*mult<m.actual).length;
+  const worst = Math.max(0,...d.months.map(m=>100*(1-m[method]*mult/m.actual)));
+  put("chartnote",(prefix ? "Trips use last month’s daily rate and this month’s calendar length. " :
+    "Trip counts are known in this diagnostic. ") + "The plan falls short in " + misses +
+    " of 15 months. Worst monthly shortfall " + worst.toFixed(1) + "% of actual miles.");
   function wape(months,key) {
-    const abs = months.reduce((s,m) => s+Math.abs(m.actual - m[key]*mult),0);
+    const abs = months.reduce((s,m) => s+Math.abs(m.actual - m[prefix+key]*mult),0);
     return (100*abs/months.reduce((s,m)=>s+m.actual,0)).toFixed(2)+"%";
   }
   table([["All 15",d.months],["First 12",d.months.slice(0,-3)],["Last 3",d.months.slice(-3)]]

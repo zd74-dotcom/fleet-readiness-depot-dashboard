@@ -10,6 +10,7 @@
 - Detect a changed archive name or operator format before changing the parser. A changed ZEV mix requires a new reconciliation rule. Treat missing or redacted values as unavailable.
 - Backtest five quarter transitions and 15 monthly estimates. Each new quarter is also scored against the previous snapshot’s frozen rate. Record corrections separately and retain the original evidence.
 - The monthly rule presumes local mileage access. A depot team would need to demonstrate improved maintenance planning with real odometers before resourcing changes. Keep Austin’s simulated launch review independent.
+- Assess planning performance at estimated trips first. Use prior-month daily trips and the number of calendar days ahead. Compare with actual-trip inputs only to separate volume errors from mileage errors.
 
 ## Reproduce the published decision
 
